@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                Additional 2025
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-2 align-items-center">
+                <select id="barangayFilter" class="form-select" style="width: 200px;">
+                    <option value="">All Barangays</option>
+                    <option value="POB I">POB I</option>
+                    <option value="POB II">POB II</option>
+                    <option value="POB III">POB III</option>
+                    <option value="POB IV">POB IV</option>
+                    <option value="POB V">POB V</option>
+                    <option value="POB VI">POB VI</option>
+                    <option value="POB VII">POB VII</option>
+                    <option value="POB VIII">POB VIII</option>
+                    <option value="POB IX">POB IX</option>
+                    <option value="POB X">POB X</option>
+                    <option value="POB XI">POB XI</option>
+                    <option value="ADLAWAN">ADLAWAN</option>
+                    <option value="BAGO">BAGO</option>
+                    <option value="BALIJUAGAN">BALIJUAGAN</option>
+                    <option value="BANICA">BANICA</option>
+                    <option value="BARRA">BARRA</option>
+                    <option value="BATO">BATO</option>
+                    <option value="BAYBAY">BAYBAY</option>
+                    <option value="BOLO">BOLO</option>
+                    <option value="CABUGAO">CABUGAO</option>
+                    <option value="CAGAY">CAGAY</option>
+                    <option value="COGON">COGON</option>
+                    <option value="CULAJAO">CULAJAO</option>
+                    <option value="CULASI">CULASI</option>
+                    <option value="DAYAO">DAYAO</option>
+                    <option value="DINGINAN">DINGINAN</option>
+                    <option value="DUMOLOG">DUMOLOG</option>
+                    <option value="GABU-AN">GABU-AN</option>
+                    <option value="INZO ARNALDO VILLAGE">INZO ARNALDO VILLAGE</option>
+                    <option value="JUMAGUICJIC">JUMAGUICJIC</option>
+                    <option value="LANOT">LANOT</option>
+                    <option value="LAWA-AN">LAWA-AN</option>
+                    <option value="LIBAS">LIBAS</option>
+                    <option value="LIONG">LIONG</option>
+                    <option value="LOCTUGAN">LOCTUGAN</option>
+                    <option value="LONOY">LONOY</option>
+                    <option value="MILIBILI">MILIBILI</option>
+                    <option value="MONGPONG">MONGPONG</option>
+                    <option value="OLOTAYAN">OLOTAYAN</option>
+                    <option value="PUNTA COGON">PUNTA COGON</option>
+                    <option value="PUNTA TABUC">PUNTA TABUC</option>
+                    <option value="SAN JOSE">SAN JOSE</option>
+                    <option value="SIBAGUAN">SIBAGUAN</option>
+                    <option value="TALON">TALON</option>
+                    <option value="TANQUE">TANQUE</option>
+                    <option value="TANZA">TANZA</option>
+                    <option value="TIZA">TIZA</option>
+                </select>
+                <div class="search-container">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search voter's name..." style="width: 250px;">
+                </div>
+                <div class="form-check form-switch ms-2">
+                    <input class="form-check-input" type="checkbox" id="showWithoutBLOnly">
+                    <label class="form-check-label" for="showWithoutBLOnly">Show voters without BL only</label>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addRecordModal">
+                <i class="fas fa-plus me-2"></i>Add Record
+            </button>
+        </div>
+    </div>
+
+    <!-- Records Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>NO.</th>
+                            <th>VOTER'S NAME</th>
+                            <th>PRECINCT NO.</th>
+                            <th>BARANGAY</th>
+                            <th>SITIO</th>
+                            <th>BL NAME</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        {% for record in records %}
+                        <tr class="record-row" data-barangay="{{ record.barangay }}">
+                            <td>{{ loop.index }}</td>
+                            <td>{{ record.voters_name }}</td>
+                            <td>{{ record.precinct_no }}</td>
+                            <td>{{ record.barangay }}</td>
+                            <td>{{ record.sitio }}</td>
+                            <td>{{ record.bl_name }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-primary edit-btn" data-id="{{ record.id }}" data-bs-toggle="modal" data-bs-target="#editRecordModal">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Record Modal -->
+    <div class="modal fade" id="addRecordModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Record</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{{ url_for('add_additional_record') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="voters_name" class="form-label">Voter's Name</label>
+                            <input type="text" class="form-control" id="voters_name" name="voters_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="precinct_no" class="form-label">Precinct No.</label>
+                            <input type="text" class="form-control" id="precinct_no" name="precinct_no" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="barangay" class="form-label">Barangay</label>
+                            <select class="form-select" id="barangay" name="barangay" required>
+                                <option value="">Select Barangay</option>
+                                <option value="POB I">POB I</option>
+                                <option value="POB II">POB II</option>
+                                <option value="POB III">POB III</option>
+                                <option value="POB IV">POB IV</option>
+                                <option value="POB V">POB V</option>
+                                <option value="POB VI">POB VI</option>
+                                <option value="POB VII">POB VII</option>
+                                <option value="POB VIII">POB VIII</option>
+                                <option value="POB IX">POB IX</option>
+                                <option value="POB X">POB X</option>
+                                <option value="POB XI">POB XI</option>
+                                <option value="ADLAWAN">ADLAWAN</option>
+                                <option value="BAGO">BAGO</option>
+                                <option value="BALIJUAGAN">BALIJUAGAN</option>
+                                <option value="BANICA">BANICA</option>
+                                <option value="BARRA">BARRA</option>
+                                <option value="BATO">BATO</option>
+                                <option value="BAYBAY">BAYBAY</option>
+                                <option value="BOLO">BOLO</option>
+                                <option value="CABUGAO">CABUGAO</option>
+                                <option value="CAGAY">CAGAY</option>
+                                <option value="COGON">COGON</option>
+                                <option value="CULAJAO">CULAJAO</option>
+                                <option value="CULASI">CULASI</option>
+                                <option value="DAYAO">DAYAO</option>
+                                <option value="DINGINAN">DINGINAN</option>
+                                <option value="DUMOLOG">DUMOLOG</option>
+                                <option value="GABU-AN">GABU-AN</option>
+                                <option value="INZO ARNALDO VILLAGE">INZO ARNALDO VILLAGE</option>
+                                <option value="JUMAGUICJIC">JUMAGUICJIC</option>
+                                <option value="LANOT">LANOT</option>
+                                <option value="LAWA-AN">LAWA-AN</option>
+                                <option value="LIBAS">LIBAS</option>
+                                <option value="LIONG">LIONG</option>
+                                <option value="LOCTUGAN">LOCTUGAN</option>
+                                <option value="LONOY">LONOY</option>
+                                <option value="MILIBILI">MILIBILI</option>
+                                <option value="MONGPONG">MONGPONG</option>
+                                <option value="OLOTAYAN">OLOTAYAN</option>
+                                <option value="PUNTA COGON">PUNTA COGON</option>
+                                <option value="PUNTA TABUC">PUNTA TABUC</option>
+                                <option value="SAN JOSE">SAN JOSE</option>
+                                <option value="SIBAGUAN">SIBAGUAN</option>
+                                <option value="TALON">TALON</option>
+                                <option value="TANQUE">TANQUE</option>
+                                <option value="TANZA">TANZA</option>
+                                <option value="TIZA">TIZA</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="sitio" class="form-label">Sitio</label>
+                            <input type="text" class="form-control" id="sitio" name="sitio" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="bl_name" class="form-label">BL Name</label>
+                            <input type="text" class="form-control" id="bl_name" name="bl_name">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="successToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    Record updated successfully!
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Record Modal -->
+    <div class="modal fade" id="editRecordModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Record</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{{ url_for('edit_additional_record') }}" method="POST">
+                    <input type="hidden" id="edit_record_id" name="record_id">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="edit_voters_name" class="form-label">Voter's Name</label>
+                            <input type="text" class="form-control" id="edit_voters_name" name="voters_name" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit_precinct_no" class="form-label">Precinct No.</label>
+                            <input type="text" class="form-control" id="edit_precinct_no" name="precinct_no" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit_barangay" class="form-label">Barangay</label>
+                            <input type="text" class="form-control" id="edit_barangay" name="barangay" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit_sitio" class="form-label">Sitio</label>
+                            <input type="text" class="form-control" id="edit_sitio" name="sitio" required readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit_bl_name" class="form-label">BL Name</label>
+                            <input type="text" class="form-control" id="edit_bl_name" name="bl_name">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Update Record</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for handling edit operations -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Create toast instance
+    const successToast = new bootstrap.Toast(document.getElementById('successToast'));
+
+    // Handle search functionality
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.record-row');
+        
+        rows.forEach(row => {
+            const voterName = row.cells[1].textContent.toLowerCase();
+            const barangayFilter = document.getElementById('barangayFilter').value;
+            const rowBarangay = row.cells[3].textContent;
+            
+            // Check both search term and barangay filter
+            const matchesSearch = voterName.includes(searchTerm);
+            const matchesBarangay = !barangayFilter || rowBarangay === barangayFilter;
+            
+            row.style.display = (matchesSearch && matchesBarangay) ? '' : 'none';
+        });
+    });
+
+    // Handle barangay filter
+    const barangayFilter = document.getElementById('barangayFilter');
+    const recordsTableBody = document.getElementById('recordsTableBody');
+
+    // Handle showing voters without BL
+    const showWithoutBLOnly = document.getElementById('showWithoutBLOnly');
+    showWithoutBLOnly.addEventListener('change', function() {
+        const selectedBarangay = barangayFilter.value || 'all';
+        if (this.checked) {
+            // Fetch and show only voters without BL
+            fetch(`/get_voters_without_bl/${encodeURIComponent(selectedBarangay)}`)
+                .then(response => response.json())
+                .then(records => {
+                    updateTableWithRecords(records);
+                })
+                .catch(error => {
+                    console.error('Error fetching records:', error);
+                    alert('Error fetching records. Please try again.');
+                });
+        } else {
+            // Revert to normal view
+            if (selectedBarangay && selectedBarangay !== 'all') {
+                fetch(`/get_voters_by_barangay/${encodeURIComponent(selectedBarangay)}`)
+                    .then(response => response.json())
+                    .then(records => {
+                        updateTableWithRecords(records);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching records:', error);
+                        alert('Error fetching records. Please try again.');
+                    });
+            }
+        }
+    });
+
+    // Function to update table with records
+    function updateTableWithRecords(records) {
+        const recordsTableBody = document.getElementById('recordsTableBody');
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        
+        // Clear existing records
+        recordsTableBody.innerHTML = '';
+        
+        // Add new records
+        records.forEach((record, index) => {
+            const row = document.createElement('tr');
+            row.className = 'record-row';
+            row.setAttribute('data-barangay', record.barangay);
+            
+            // Only show if matches search term
+            const matchesSearch = !searchTerm || record.voters_name.toLowerCase().includes(searchTerm);
+            row.style.display = matchesSearch ? '' : 'none';
+            
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${record.voters_name || ''}</td>
+                <td>${record.precinct_no || ''}</td>
+                <td>${record.barangay || ''}</td>
+                <td>${record.sitio || ''}</td>
+                <td>${record.bl_name || ''}</td>
+                <td>
+                    <button class="btn btn-sm btn-primary edit-btn" data-id="${record.id}" data-bs-toggle="modal" data-bs-target="#editRecordModal">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </td>
+            `;
+            
+            recordsTableBody.appendChild(row);
+        });
+        
+        // Reattach event listeners to new buttons
+        attachEventListeners();
+    }
+
+    // Update barangay filter to work with the "without BL" toggle
+    barangayFilter.addEventListener('change', function() {
+        const selectedBarangay = this.value;
+        if (showWithoutBLOnly.checked) {
+            // If showing only without BL, use that endpoint
+            fetch(`/get_voters_without_bl/${encodeURIComponent(selectedBarangay || 'all')}`)
+                .then(response => response.json())
+                .then(records => {
+                    updateTableWithRecords(records);
+                })
+                .catch(error => {
+                    console.error('Error fetching records:', error);
+                    alert('Error fetching records. Please try again.');
+                });
+        } else {
+            // Use normal endpoint
+            if (selectedBarangay) {
+                fetch(`/get_voters_by_barangay/${encodeURIComponent(selectedBarangay)}`)
+                    .then(response => response.json())
+                    .then(records => {
+                        updateTableWithRecords(records);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching records:', error);
+                        alert('Error fetching records. Please try again.');
+                    });
+            }
+        }
+    });
+
+    function attachEventListeners() {
+        // Handle edit button clicks
+        document.querySelectorAll('.edit-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const recordId = this.dataset.id;
+                const row = this.closest('tr');
+                
+                // Fill the form with data from the table row
+                document.getElementById('edit_record_id').value = recordId;
+                document.getElementById('edit_voters_name').value = row.cells[1].textContent.trim();
+                document.getElementById('edit_precinct_no').value = row.cells[2].textContent.trim();
+                document.getElementById('edit_barangay').value = row.cells[3].textContent.trim();
+                document.getElementById('edit_sitio').value = row.cells[4].textContent.trim();
+                document.getElementById('edit_bl_name').value = row.cells[5].textContent.trim();
+            });
+        });
+
+        // Handle edit form submission
+        document.querySelector('#editRecordModal form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+
+            fetch("{{ url_for('edit_additional_record') }}", {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the table row
+                    const recordId = formData.get('record_id');
+                    const blName = formData.get('bl_name');
+                    const row = document.querySelector(`[data-id="${recordId}"]`).closest('tr');
+                    row.cells[5].textContent = blName;
+
+                    // Hide modal and show success toast
+                    const editModal = bootstrap.Modal.getInstance(document.getElementById('editRecordModal'));
+                    editModal.hide();
+                    successToast.show();
+                } else {
+                    throw new Error(data.message || 'Failed to update record');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating record. Please try again.');
+            });
+        });
+    }
+
+    // Initial attachment of event listeners
+    attachEventListeners();
+});
+</script>
+{% endblock %} 

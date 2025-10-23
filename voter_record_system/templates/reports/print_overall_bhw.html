@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="text-center mb-4">
+                <h4 class="mb-0">DAILY OVERALL CONSOLIDATED REPORT</h4>
+                <p class="mb-0">As of {{ current_date }}</p>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Barangay</th>
+                            <th>TRV</th>
+                            <th>Total Listed</th>
+                            <th>Total Listed BHW</th>
+                            <th>Total Leaders</th>
+                            <th>Total BHW</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in barangay_data %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.trv }}</td>
+                            <td>{{ item.total_listed }}</td>
+                            <td>{{ item.total_listed_bhw }}</td>
+                            <td>{{ item.total_leaders }}</td>
+                            <td>{{ item.total_bhw }}</td>
+                            <td>{{ item.percentage }}%</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="table-primary">
+                            <td colspan="2"><strong>Total</strong></td>
+                            <td><strong>{{ totals.trv }}</strong></td>
+                            <td><strong>{{ totals.total_listed }}</strong></td>
+                            <td><strong>{{ totals.total_listed_bhw }}</strong></td>
+                            <td><strong>{{ totals.total_leaders }}</strong></td>
+                            <td><strong>{{ totals.total_bhw }}</strong></td>
+                            <td><strong>{{ totals.percentage }}%</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Add overall totals section -->
+            <div class="mt-4">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Overall Totals</h5>
+                                <p class="mb-1"><strong>Total Listed:</strong> {{ totals.total_listed }}</p>
+                                <p class="mb-1"><strong>Total Listed BHW:</strong> {{ totals.total_listed_bhw }}</p>
+                                
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end d-print-none">
+        <a href="{{ url_for('reports.export_overall_bhw') }}" class="btn btn-primary">
+            <i class="fas fa-file-excel me-2"></i>Export to Excel
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    @media print {
+        .container-fluid {
+            padding: 0 !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #dee2e6;
+        }
+        .table th,
+        .table td {
+            border: 1px solid #dee2e6;
+        }
+        .table-primary {
+            background-color: #c6e0f5 !important;
+        }
+        /* Ensure overall totals are visible in print */
+        .mt-4 {
+            margin-top: 1rem !important;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+    }
+</style>
+{% endblock %} 

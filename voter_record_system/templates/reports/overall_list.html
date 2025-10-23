@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="text-center mb-4">
+                <h4 class="mb-0">OVERALL LIST OF BARANGAYS</h4>
+                <p class="mb-0">As of {{ current_date }}</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle text-center">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">NO.</th>
+                            <th rowspan="2">BARANGAY</th>
+                            <th colspan="4">NO. OF LEADERS</th>
+                            <th colspan="4">NO. OF TOTAL LISTED</th>
+                            <th rowspan="2">REMARKS</th>
+                        </tr>
+                        <tr>
+                            <th>BL</th>
+                            <th>BHW</th>
+                            <th>TANOD</th>
+                            <th>TOTAL</th>
+                            <th>BL</th>
+                            <th>BHW</th>
+                            <th>TANOD</th>
+                            <th>TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in barangay_data %}
+                        <tr>
+                            <td>{{ item.no }}</td>
+                            <td>{{ item.barangay }}</td>
+                            <td>{{ item.bl_leaders }}</td>
+                            <td>{{ item.bhw_leaders }}</td>
+                            <td>{{ item.tanod_leaders }}</td>
+                            <td style="background-color: #e3f2fd !important; font-weight: bold; print-color-adjust: exact; -webkit-print-color-adjust: exact;">{{ item.total_leaders }}</td>
+                            <td>{{ item.total_listed_bl }}</td>
+                            <td>{{ item.total_listed_bhw }}</td>
+                            <td>{{ item.total_listed_tanod }}</td>
+                            <td style="background-color: #e3f2fd !important; font-weight: bold; print-color-adjust: exact; -webkit-print-color-adjust: exact;">{{ item.total_listed }}</td>
+                            <td>{{ item.remarks }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="overall-total-row">
+                            <td colspan="2"><strong>OVERALL TOTAL</strong></td>
+                            <td class="highlight-total">{{ overall_totals.bl_leaders }}</td>
+                            <td class="highlight-total">{{ overall_totals.bhw_leaders }}</td>
+                            <td class="highlight-total">{{ overall_totals.tanod_leaders }}</td>
+                            <td class="highlight-total" style="background-color: #e3f2fd !important; font-weight: bold; print-color-adjust: exact; -webkit-print-color-adjust: exact;">{{ overall_totals.total_leaders }}</td>
+                            <td class="highlight-total">{{ overall_totals.total_listed_bl }}</td>
+                            <td class="highlight-total">{{ overall_totals.total_listed_bhw }}</td>
+                            <td class="highlight-total">{{ overall_totals.total_listed_tanod }}</td>
+                            <td class="highlight-total" style="background-color: #e3f2fd !important; font-weight: bold; print-color-adjust: exact; -webkit-print-color-adjust: exact;">{{ overall_totals.total_listed }}</td>
+                            <td class="highlight-total"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block styles %}
+<style>
+    .table th, .table td {
+        vertical-align: middle !important;
+        font-size: 0.95rem;
+    }
+    .table thead th {
+        background: #f8f9fa;
+        font-weight: 600;
+    }
+    .highlight-total {
+        background: #ffe066 !important;
+        font-weight: bold;
+    }
+    .overall-total-row td {
+        background: #ffe066 !important;
+        font-weight: bold;
+    }
+    .highlight-blue {
+        background: #e3f2fd !important;
+        font-weight: bold;
+    }
+    @media print {
+        .container-fluid { padding: 0 !important; }
+        .card { border: none !important; box-shadow: none !important; }
+        .table { border: 1px solid #dee2e6; }
+        .table th, .table td { border: 1px solid #dee2e6; }
+        .highlight-total, .overall-total-row td {
+            background-color: #ffe066 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .highlight-blue {
+            background-color: #e3f2fd !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+{% endblock %} 

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block navbar %}{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+<div class="print-only">
+<div class="container-fluid p-2">
+    <div class="report-container">
+        <div class="d-flex justify-content-between mb-4 no-print">
+            <a href="{{ url_for('reports.bhw_list') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Back to List
+            </a>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>Print Summary
+            </button>
+        </div>
+
+        <h4 class="text-center mb-2">BARANGAY HEALTH WORKERS SUMMARY REPORT</h4>
+        <p class="text-center mb-4">AS OF {{ current_date }}</p>
+        
+        <table class="table table-bordered table-sm">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 5%">NO.</th>
+                    <th class="text-center" style="width: 60%">BARANGAY</th>
+                    <th class="text-center" style="width: 15%">NO. OF BHW</th>
+                    <th class="text-center" style="width: 20%">NO. OF VOTERS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in barangay_data %}
+                <tr style="line-height: 1">
+                    <td class="text-center small-text py-1">{{ data.no }}</td>
+                    <td class="small-text py-1">{{ data.barangay }}</td>
+                    <td class="text-center small-text py-1">{{ data.total_bhw }}</td>
+                    <td class="text-center small-text py-1">{{ data.total_voters }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="total-row" style="line-height: 1">
+                    <td colspan="2" class="text-center small-text py-1"><strong>TOTAL</strong></td>
+                    <td class="text-center small-text py-1"><strong>{{ total_bhw }}</strong></td>
+                    <td class="text-center small-text py-1"><strong>{{ total_voters }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</div>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    @media print {
+        @page {
+            size: portrait;
+            margin: 15mm;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .sidebar {
+            display: none !important;
+        }
+        
+        .main-content {
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
+
+        .container-fluid {
+            width: 100%;
+            max-width: none;
+            padding: 0;
+            font-family: 'Poppins', sans-serif !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin-top: 20px !important;
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 14px !important;
+            color: black !important;
+        }
+
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 8px !important;
+            vertical-align: middle !important;
+            color: black !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+
+        .table th {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+        }
+
+        .table td:nth-child(2) {
+            font-weight: 500 !important;
+            text-align: left !important;
+            padding-left: 20px !important;
+        }
+        
+        h4 {
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 20px !important;
+            font-weight: 600 !important;
+            color: black !important;
+            margin-bottom: 4px !important;
+            text-transform: uppercase !important;
+        }
+        
+        p {
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 14px !important;
+            color: black !important;
+            margin-bottom: 4px !important;
+        }
+
+        .total-row td {
+            font-weight: 600 !important;
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .small-text {
+            font-size: 14px !important;
+        }
+    }
+
+    .small-text {
+        font-size: 14px;
+    }
+
+    .table th {
+        font-weight: 600;
+        background-color: #f8f9fa;
+    }
+</style>
+
+{% block scripts %}
+<script>
+    window.onload = function() {
+        setTimeout(function() {
+            window.print();
+        }, 500);
+    };
+</script>
+{% endblock %}
+{% endblock %} 

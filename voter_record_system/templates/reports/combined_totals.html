@@ -1,0 +1,468 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Back Button and Print Button Row -->
+    <div class="d-flex justify-content-between mb-3">
+        <a href="{{ url_for('reports.reports_dashboard') }}" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-arrow-left me-2"></i>Back
+        </a>
+        <button onclick="printTable()" class="btn btn-success btn-sm">
+            <i class="fas fa-print me-2"></i>Print
+        </button>
+    </div>
+
+    <!-- Title Card -->
+    <div class="card shadow-sm rounded-4 mb-3">
+        <div class="card-body py-2 text-center">
+            <h5 class="card-title mb-0">COMBINED TOTALS REPORT</h5>
+            <small class="text-muted">As of {{ current_date }}</small>
+        </div>
+    </div>
+
+    <!-- Barangay Cards Section -->
+    <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-2 mb-4">
+        {% for data in barangay_data %}
+        <div class="col">
+            <div class="card h-100 shadow-sm rounded-3 cursor-pointer hover-scale" 
+                 data-bs-toggle="modal" 
+                 data-bs-target="#barangayModal{{ loop.index }}">
+                <div class="card-body p-2">
+                    <h6 class="card-title text-primary mb-2 fw-bold">{{ data.name }}</h6>
+                    <div class="row g-1">
+                        <div class="col-6">
+                            <div class="d-flex flex-column align-items-center bg-light rounded p-1">
+                                <small class="text-muted mb-1">Members</small>
+                                <span class="fw-bold text-success">{{ data.combined_total }}</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="d-flex flex-column align-items-center bg-light rounded p-1">
+                                <small class="text-muted mb-1">Leaders</small>
+                                <span class="fw-bold text-info">{{ data.combined_unique }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for {{ data.name }} -->
+        <div class="modal fade" id="barangayModal{{ loop.index }}" tabindex="-1">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white py-2">
+                        <h5 class="modal-title">{{ data.name }} - Member List</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <!-- Summary Row -->
+                        <div class="bg-light p-2 border-bottom">
+                            <div class="row text-center g-2">
+                                <div class="col-md-3">
+                                    <div class="bg-white rounded p-2 shadow-sm">
+                                        <small class="text-muted d-block">Total Members</small>
+                                        <span class="h5 mb-0 text-primary">{{ data.combined_total }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="bg-white rounded p-2 shadow-sm">
+                                        <small class="text-muted d-block">Barangay Leaders</small>
+                                        <span class="h5 mb-0 text-success">{{ data.bl_count }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="bg-white rounded p-2 shadow-sm">
+                                        <small class="text-muted d-block">Health Workers</small>
+                                        <span class="h5 mb-0 text-info">{{ data.bhw_count }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="bg-white rounded p-2 shadow-sm">
+                                        <small class="text-muted d-block">Tanod</small>
+                                        <span class="h5 mb-0 text-warning">{{ data.tanod_count }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Members List Table -->
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover table-striped mb-0">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th class="text-center" style="width: 50px">#</th>
+                                        <th>Voter Name</th>
+                                        <th>Precinct No.</th>
+                                        <th>Sitio</th>
+                                        <th style="width: 100px">Category</th>
+                                        <th>Leader</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for member in data.members %}
+                                    <tr>
+                                        <td class="text-center">{{ loop.index }}</td>
+                                        <td>{{ member.voter_name }}</td>
+                                        <td>{{ member.precinct_no }}</td>
+                                        <td>{{ member.sitio }}</td>
+                                        <td>
+                                            {% for category in member.categories %}
+                                                {% if category == 'BL' %}
+                                                <span class="badge bg-success">BL</span>
+                                                {% elif category == 'BHW' %}
+                                                <span class="badge bg-info">BHW</span>
+                                                {% elif category == 'TANOD' %}
+                                                <span class="badge bg-warning">TANOD</span>
+                                                {% elif category == 'MEMBER' %}
+                                                <span class="badge bg-secondary">Member</span>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </td>
+                                        <td>{{ member.leader_name }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                    {% if not data.members %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-3 text-muted">
+                                            <i class="fas fa-info-circle me-2"></i>No members found for this barangay
+                                        </td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <a href="{{ url_for('reports.export_member_names', barangay=data.name) }}" class="btn btn-sm btn-info">
+                            <i class="fas fa-download me-1"></i>Export Names
+                        </a>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="printMemberList('{{ loop.index }}')">
+                            <i class="fas fa-print me-1"></i>Print List
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Main Data Card -->
+    <div class="card shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-table me-2"></i>Barangay-wise Distribution
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover table-sm">
+                    <thead>
+                        <tr class="text-center bg-light">
+                            <th rowspan="2" class="align-middle">NO.</th>
+                            <th rowspan="2" class="align-middle">BARANGAY</th>
+                            <th colspan="3" class="align-middle bg-primary text-white">MEMBERS COUNT</th>
+                            <th colspan="3" class="align-middle bg-success text-white">LEADERS COUNT</th>
+                            <th colspan="2" class="align-middle bg-info text-white">COMBINED</th>
+                        </tr>
+                        <tr class="text-center">
+                            <th class="bg-primary bg-opacity-10">BL</th>
+                            <th class="bg-primary bg-opacity-10">BHW</th>
+                            <th class="bg-primary bg-opacity-10">TANOD</th>
+                            <th class="bg-success bg-opacity-10">BL</th>
+                            <th class="bg-success bg-opacity-10">BHW</th>
+                            <th class="bg-success bg-opacity-10">TANOD</th>
+                            <th class="bg-info bg-opacity-10">Total Members</th>
+                            <th class="bg-info bg-opacity-10">Total Leaders</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for data in barangay_data %}
+                        <tr class="text-center">
+                            <td>{{ loop.index }}</td>
+                            <td class="text-start">{{ data.name }}</td>
+                            <td>{{ data.bl_count }}</td>
+                            <td>{{ data.bhw_count }}</td>
+                            <td>{{ data.tanod_count }}</td>
+                            <td>{{ data.unique_bl }}</td>
+                            <td>{{ data.unique_bhw }}</td>
+                            <td>{{ data.unique_tanod }}</td>
+                            <td class="table-info fw-bold">{{ data.combined_total }}</td>
+                            <td class="table-warning fw-bold">{{ data.combined_unique }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="text-center fw-bold bg-light">
+                            <td colspan="2">TOTAL</td>
+                            <td>{{ totals.total_bl }}</td>
+                            <td>{{ totals.total_bhw }}</td>
+                            <td>{{ totals.total_tanod }}</td>
+                            <td>{{ totals.total_unique_bl }}</td>
+                            <td>{{ totals.total_unique_bhw }}</td>
+                            <td>{{ totals.total_unique_tanod }}</td>
+                            <td class="table-info">{{ totals.combined_total }}</td>
+                            <td class="table-warning">{{ totals.combined_unique }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards Row -->
+    <div class="row g-4">
+        <!-- Members Summary Card -->
+        <div class="col-md-4">
+            <div class="card shadow-sm rounded-4 h-100 border-primary border-opacity-25">
+                <div class="card-header bg-primary bg-opacity-10 py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-users me-2"></i>Total Members by Category
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <div class="h5">Barangay Leaders</div>
+                        <div class="h3 text-primary">{{ totals.total_bl }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="h5">Health Workers</div>
+                        <div class="h3 text-success">{{ totals.total_bhw }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="h5">Tanod</div>
+                        <div class="h3 text-info">{{ totals.total_tanod }}</div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h4">Combined Total</div>
+                        <div class="h2 text-primary">{{ totals.combined_total }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaders Summary Card -->
+        <div class="col-md-4">
+            <div class="card shadow-sm rounded-4 h-100 border-success border-opacity-25">
+                <div class="card-header bg-success bg-opacity-10 py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-user-tie me-2"></i>Total Leaders by Category
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <div class="h5">Barangay Leaders</div>
+                        <div class="h3 text-primary">{{ totals.total_unique_bl }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="h5">Health Workers</div>
+                        <div class="h3 text-success">{{ totals.total_unique_bhw }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="h5">Tanod</div>
+                        <div class="h3 text-info">{{ totals.total_unique_tanod }}</div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h4">Combined Total</div>
+                        <div class="h2 text-success">{{ totals.combined_unique }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Card -->
+        <div class="col-md-4">
+            <div class="card shadow-sm rounded-4 h-100 border-info border-opacity-25">
+                <div class="card-header bg-info bg-opacity-10 py-3">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Statistics
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <div class="h5">Total Registered Voters</div>
+                        <div class="h2 text-info">{{ totals.total_voters }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="h5">Average per Barangay</div>
+                        <div class="h4">Members: {{ "%.1f"|format(totals.combined_total / 47) }}</div>
+                        <div class="h4">Leaders: {{ "%.1f"|format(totals.combined_unique / 47) }}</div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h5">Total Barangays</div>
+                        <div class="h3 text-info">47</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="print-only-summary" style="display: none;">
+    <table style="width: 100%; margin-top: 20px; border-collapse: collapse;">
+        <tr>
+            <td style="width: 33%; padding: 10px; border: 1px solid black;">
+                <strong>Total Members by Category</strong><br>
+                Barangay Leaders: {{ totals.total_bl }}<br>
+                Health Workers: {{ totals.total_bhw }}<br>
+                Tanod: {{ totals.total_tanod }}<br>
+                <strong>Combined Total: {{ totals.combined_total }}</strong>
+            </td>
+            <td style="width: 33%; padding: 10px; border: 1px solid black;">
+                <strong>Total Leaders by Category</strong><br>
+                Barangay Leaders: {{ totals.total_unique_bl }}<br>
+                Health Workers: {{ totals.total_unique_bhw }}<br>
+                Tanod: {{ totals.total_unique_tanod }}<br>
+                <strong>Combined Total: {{ totals.combined_unique }}</strong>
+            </td>
+            <td style="width: 33%; padding: 10px; border: 1px solid black;">
+                <strong>Statistics</strong><br>
+                Total Registered Voters: {{ totals.total_voters }}<br>
+                Average per Barangay:<br>
+                Members: {{ "%.1f"|format(totals.combined_total / 47) }}<br>
+                Leaders: {{ "%.1f"|format(totals.combined_unique / 47) }}<br>
+                <strong>Total Barangays: 47</strong>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<style>
+    .hover-scale {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hover-scale:hover {
+        transform: scale(1.02);
+        box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.15) !important;
+        z-index: 1;
+    }
+    .modal.fade .modal-dialog {
+        transition: transform 0.2s ease-out;
+        transform: scale(0.95);
+    }
+    .modal.show .modal-dialog {
+        transform: scale(1);
+    }
+    .sticky-top {
+        top: 0;
+        z-index: 1020;
+        background: white;
+    }
+    .badge {
+        font-size: 0.7rem;
+        padding: 0.25em 0.5em;
+    }
+    .table-sm td, .table-sm th {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    .btn-sm {
+        padding: 0.25rem 0.75rem;
+    }
+    .card-body {
+        transition: background-color 0.2s ease;
+    }
+    .card:hover .card-body {
+        background-color: rgba(0,0,0,0.02);
+    }
+</style>
+
+<script>
+    function printTable() {
+        var printStyles = `
+            @media print {
+                .row.g-4, .btn, .card-header { display: none !important; }
+                .card { border: none !important; box-shadow: none !important; }
+                table { 
+                    border-collapse: collapse; 
+                    width: 100%;
+                    color: black !important;
+                    margin-bottom: 20px;
+                }
+                th, td { 
+                    border: 1px solid black; 
+                    padding: 5px;
+                    color: black !important;
+                }
+                .text-white {
+                    color: black !important;
+                }
+                .table-info, .table-warning, .bg-primary, .bg-success, .bg-info {
+                    color: black !important;
+                }
+                .card-title, .text-muted {
+                    color: black !important;
+                }
+                .print-only-summary {
+                    display: block !important;
+                    page-break-inside: avoid;
+                }
+                .print-only-summary table {
+                    margin-top: 20px;
+                }
+                .print-only-summary td {
+                    vertical-align: top;
+                }
+                /* Hide barangay cards when printing */
+                .row-cols-2.row-cols-md-4.row-cols-lg-6 {
+                    display: none !important;
+                }
+            }
+        `;
+        document.head.insertAdjacentHTML('beforeend', printStyles);
+        window.print();
+    }
+
+    function printMemberList(barangayName) {
+        const modalContent = document.querySelector(`#barangayModal${barangayName} .modal-content`).cloneNode(true);
+        const printWindow = window.open('', '_blank');
+        
+        printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>${barangayName} - Member List</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+                <style>
+                    @media print {
+                        .modal-footer, .btn-close { display: none !important; }
+                        .table { width: 100% !important; }
+                        .table td, .table th { 
+                            padding: 4px !important;
+                            font-size: 12px !important;
+                        }
+                    }
+                </style>
+            </head>
+            <body class="p-4">
+                ${modalContent.outerHTML}
+            </body>
+            </html>
+        `);
+        
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    // Add styles for interactive cards
+    document.head.insertAdjacentHTML('beforeend', `
+        <style>
+            .cursor-pointer {
+                cursor: pointer;
+            }
+            .hover-shadow {
+                transition: all 0.3s ease;
+            }
+            .hover-shadow:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+            }
+            .modal.fade .modal-dialog {
+                transition: transform 0.3s ease-out;
+                transform: scale(0.95);
+            }
+            .modal.show .modal-dialog {
+                transform: scale(1);
+            }
+        </style>
+    `);
+</script>
+{% endblock %} 

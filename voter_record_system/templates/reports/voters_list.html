@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4 no-print">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                {% if selected_barangay %}
+                    Voters List - {{ selected_barangay }}
+                {% else %}
+                    Overall Voters List
+                {% endif %}
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.bl_list') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Summary
+            </a>
+            <div class="d-flex gap-2 align-items-center">
+                <div class="dropdown me-2">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="barangayDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        {% if selected_barangay %}
+                            {{ selected_barangay }}
+                        {% else %}
+                            Select Barangay
+                        {% endif %}
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="barangayDropdown" style="max-height: 400px; overflow-y: auto;">
+                        <li><a class="dropdown-item {% if not selected_barangay %}active{% endif %}" href="{{ url_for('reports.voters_list') }}">All Barangays</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% for brgy in barangays %}
+                        <li><a class="dropdown-item {% if selected_barangay == brgy %}active{% endif %}" href="{{ url_for('reports.voters_list', barangay=brgy) }}">{{ brgy }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <input type="date" class="form-control me-2" id="datePicker" value="{{ selected_date if selected_date else '' }}">
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print List
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4 mx-auto">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-info text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Voters Listed</h6>
+                        <h3 class="card-title mb-0">{{ total_voters }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voters Table -->
+    <div class="card rounded-4 border-0 shadow">
+        <div class="card-body p-4">
+            <!-- Date Display (visible in normal view) -->
+            <div class="mb-3 text-center">
+                <h5 class="font-weight-bold">
+                    {% if selected_date %}
+                        DATA AS OF {{ selected_date|strftime }}
+                    {% else %}
+                        CURRENT DATA ({{ now.strftime('%B %d, %Y') }})
+                    {% endif %}
+                </h5>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered">
+                    <thead>
+                        <tr class="table-primary">
+                            <th class="text-center align-middle" style="width: 5%;">NO.</th>
+                            <th class="align-middle" style="width: 25%;">VOTER NAME</th>
+                            <th class="align-middle" style="width: 15%;">BARANGAY</th>
+                            <th class="align-middle" style="width: 25%;">LEADER</th>
+                            <th class="text-center align-middle" style="width: 10%;">PRECINCT NO.</th>
+                            <th class="align-middle" style="width: 20%;">SITIO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voter in voters %}
+                        <tr class="{% if loop.index is divisibleby(2) %}table-light{% endif %}">
+                            <td class="text-center align-middle">{{ voter.NO }}</td>
+                            <td class="align-middle">{{ voter.VOTERS_NAME }}</td>
+                            <td class="align-middle">{{ voter.BARANGAY }}</td>
+                            <td class="align-middle">{{ voter.LEADER }}</td>
+                            <td class="text-center align-middle">{{ voter.PRECINCT_NO }}</td>
+                            <td class="align-middle">{{ voter.SITIO }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-secondary fw-bold">
+                            <td colspan="5" class="text-end">TOTAL VOTERS:</td>
+                            <td>{{ total_voters }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4e73df, #224abe);
+    }
+    
+    .bg-gradient-info {
+        background: linear-gradient(45deg, #36b9cc, #2a96a5);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #1cc88a, #169a6f);
+    }
+
+    .print-only {
+        display: none;
+    }
+    
+    /* Table styling improvements */
+    .table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+    
+    .table th {
+        font-weight: 600;
+        padding: 12px 8px;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+    }
+    
+    .table td {
+        padding: 10px 8px;
+        border: 1px solid #dee2e6;
+    }
+    
+    .table-bordered {
+        border: 1px solid #dee2e6;
+    }
+    
+    .table-primary {
+        background-color: #e7f1ff;
+    }
+    
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+        
+        .btn, .dropdown {
+            display: none !important;
+        }
+        
+        .card {
+            box-shadow: none !important;
+            border: none !important;
+        }
+        
+        .card-body {
+            padding: 0 !important;
+        }
+        
+        .table {
+            font-size: 12px !important;
+            border-collapse: collapse !important;
+        }
+        
+        .table th, .table td {
+            border: 1px solid #999 !important;
+            padding: 6px 4px !important;
+        }
+        
+        .table-primary {
+            background-color: #eee !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        
+        .table-light {
+            background-color: #f9f9f9 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        
+        @page {
+            size: landscape;
+            margin: 15mm;
+        }
+
+        /* Show title for print */
+        .container-fluid::before {
+            content: "{% if selected_barangay %}VOTERS LIST - {{ selected_barangay }}{% else %}OVERALL VOTERS LIST{% endif %}";
+            display: block !important;
+            text-align: center !important;
+            font-size: 18px !important;
+            font-weight: bold !important;
+            margin-bottom: 5px !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+
+        /* Show date under title */
+        .container-fluid::after {
+            content: "{% if selected_date %}DATA AS OF {{ selected_date|strftime }}{% else %}CURRENT DATA ({{ now.strftime('%B %d, %Y') }}){% endif %}";
+            display: block !important;
+            text-align: center !important;
+            font-size: 16px !important;
+            font-weight: bold !important;
+            margin-bottom: 20px !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+    }
+
+    .dropdown-menu {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .dropdown-item.active {
+        background-color: #007bff;
+        color: white;
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        container.setAttribute('data-print-date', now.toLocaleDateString() + ' ' + now.toLocaleTimeString());
+
+        // Handle date picker change
+        const datePicker = document.getElementById('datePicker');
+        datePicker.addEventListener('change', function() {
+            const selectedDate = this.value;
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('date', selectedDate);
+            window.location.href = currentUrl.toString();
+        });
+    });
+</script>
+{% endblock %} 

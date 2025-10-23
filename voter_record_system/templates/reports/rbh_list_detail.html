@@ -1,0 +1,654 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                {{ barangay }} - Rice Beneficiary Head List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 no-print">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-primary text-white">
+                <div class="card-body p-4">
+                    <h6 class="card-subtitle mb-2">Total RBH in {{ barangay }}</h6>
+                    <h3 class="card-title mb-0">{{ total_leaders }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 no-print">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-success text-white">
+                <div class="card-body p-4">
+                    <h6 class="card-subtitle mb-2">Total Beneficiaries in {{ barangay }}</h6>
+                    <h3 class="card-title mb-0 cursor-pointer" data-bs-toggle="modal" data-bs-target="#beneficiariesModal">
+                        {{ total_voters }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 no-print">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-info text-white">
+                <div class="card-body p-4">
+                    <h6 class="card-subtitle mb-2">Members from Other Barangays</h6>
+                    <h3 class="card-title mb-0 cursor-pointer" data-bs-toggle="modal" data-bs-target="#otherBarangayModal">
+                        {{ total_other_barangay }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 no-print">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-warning text-white">
+                <div class="card-body p-4">
+                    <h6 class="card-subtitle mb-2">RBH Unit Heads from Other Barangays</h6>
+                    <h3 class="card-title mb-0 cursor-pointer" data-bs-toggle="modal" data-bs-target="#unitHeadModal">
+                        {{ leaders|selectattr('OTHER_BARANGAY_COUNT', 'gt', 0)|list|length }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.rbh_list') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Barangay List
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="hideOtherBarangay">
+                    <label class="form-check-label" for="hideOtherBarangay">
+                        Hide Other Barangay Members when printing
+                    </label>
+                </div>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print List
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RBH List Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-primary">
+                        <tr>
+                            <th colspan="4" class="text-center">
+                                NO. OF RBH: {{ total_leaders }}
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="text-center" style="width: 10%">NO.</th>
+                            <th class="text-center" style="width: 50%">RBH NAME</th>
+                            <th class="text-center" style="width: 20%">NO OF BENEFICIARIES</th>
+                            <th class="text-center other-barangay-column" style="width: 20%">OTHER BARANGAY MEMBERS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leader in leaders %}
+                        <tr>
+                            <td class="text-center">{{ leader.NO }}</td>
+                            <td>
+                                <a href="#" class="text-decoration-none" 
+                                   onclick="showVotersList('{{ barangay }}', '{{ leader.LEADER|string|b64encode }}')">
+                                    {{ leader.LEADER }}
+                                </a>
+                            </td>
+                            <td class="text-center beneficiaries-column">{{ leader.NO_OF_VOTERS }}</td>
+                            <td class="text-center other-barangay-column">
+                                {% if leader.OTHER_BARANGAY_COUNT > 0 %}
+                                <span class="badge bg-info cursor-pointer" 
+                                      onclick="showMembers('{{ leader.LEADER }}', '{{ leader.OTHER_BARANGAYS }}')" 
+                                      style="cursor: pointer;">
+                                    {{ leader.OTHER_BARANGAY_COUNT }} members
+                                    <small class="d-block text-white-50">{{ leader.OTHER_BARANGAYS }}</small>
+                                </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="table-secondary">
+                            <td colspan="2" class="text-end fw-bold">TOTAL:</td>
+                            <td class="text-center fw-bold beneficiaries-column">{{ total_voters }}</td>
+                            <td class="text-center fw-bold">{{ total_other_barangay }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Voters List Modal -->
+<div class="modal fade" id="votersListModal" tabindex="-1" aria-labelledby="votersListModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="votersListModalLabel">Rice Beneficiary Head: <span id="leaderName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="votersListContent">
+                    <!-- Add print-only header -->
+                    <div class="print-only-header d-none">
+                        <h5 class="text-center mb-3" id="printHeader"></h5>
+                    </div>
+                    <div class="total-voters bg-light text-center py-2 mb-3">
+                        TOTAL VOTERS: <span id="totalVoters">0</span>
+                    </div>
+                    <table class="table table-bordered">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="text-center" style="width: 10%">NO.</th>
+                                <th class="text-center" style="width: 50%">VOTER'S NAME</th>
+                                <th class="text-center" style="width: 15%">PRECINCT NO.</th>
+                                <th class="text-center" style="width: 25%">SITIO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="votersTableBody">
+                            <!-- Voters will be loaded here dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-end border-0 pt-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="printVotersList()">Print List</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Other Barangay Members Modal -->
+<div class="modal fade" id="otherBarangayModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Members from Other Barangays</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>RBH Name</th>
+                                <th>Other Barangay Members</th>
+                                <th>Barangays</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leader in leaders %}
+                            {% if leader.OTHER_BARANGAY_COUNT > 0 %}
+                            <tr>
+                                <td>{{ leader.LEADER }}</td>
+                                <td class="text-center">{{ leader.OTHER_BARANGAY_COUNT }}</td>
+                                <td>{{ leader.OTHER_BARANGAYS }}</td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Unit Head Modal -->
+<div class="modal fade" id="unitHeadModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">RBH Unit Heads with Members from Other Barangays</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>RBH Unit Head</th>
+                                <th>Total Members</th>
+                                <th>Other Barangay Members</th>
+                                <th>From Barangays</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set count = 1 %}
+                            {% for leader in leaders %}
+                            {% if leader.OTHER_BARANGAY_COUNT > 0 %}
+                            <tr>
+                                <td class="text-center">{{ count }}</td>
+                                <td>{{ leader.LEADER }}</td>
+                                <td class="text-center">{{ leader.NO_OF_VOTERS }}</td>
+                                <td class="text-center">{{ leader.OTHER_BARANGAY_COUNT }}</td>
+                                <td>{{ leader.OTHER_BARANGAYS }}</td>
+                            </tr>
+                            {% set count = count + 1 %}
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update the modal content -->
+<div class="modal fade" id="membersModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Members from Other Barangays</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="mb-3" id="rbhName"></h6>
+                <div id="membersList" class="list-group">
+                    <!-- Members will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add this new modal after your existing modals -->
+<div class="modal fade" id="totalBreakdownModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Total Breakdown</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="list-group">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Rice Beneficiaries</span>
+                        <span class="badge bg-success rounded-pill">{{ total_voters }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Rice Beneficiary Heads (RBH)</span>
+                        <span class="badge bg-primary rounded-pill">{{ total_leaders }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                        <strong>Total Including RBH</strong>
+                        <span class="badge bg-secondary rounded-pill">{{ total_voters + total_leaders }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add this new modal after your existing modals -->
+<div class="modal fade" id="beneficiariesModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Beneficiaries Breakdown - {{ barangay }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="list-group">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Rice Beneficiaries</span>
+                        <span class="badge bg-success rounded-pill">{{ total_voters }}</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>Average per RBH</span>
+                        <span class="badge bg-info rounded-pill">
+                            {{ (total_voters / total_leaders)|round(1) if total_leaders > 0 else 0 }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        @page {
+            size: portrait;
+            margin: 15mm;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+        
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+        
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 8px !important;
+        }
+        
+        .table thead th {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        
+        .table-secondary {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        a {
+            text-decoration: none !important;
+            color: inherit !important;
+        }
+        
+        .print-only-header {
+            display: block !important;
+            margin-bottom: 20px;
+        }
+        
+        .print-only-header h5 {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .hide-beneficiaries .beneficiaries-column {
+            display: none !important;
+        }
+        
+        body.hide-beneficiaries .beneficiaries-column {
+            display: none !important;
+        }
+        
+        body.hide-beneficiaries table {
+            width: 100% !important;
+        }
+        
+        body.hide-beneficiaries table th:nth-child(1) {
+            width: 15% !important;
+        }
+        
+        body.hide-beneficiaries table th:nth-child(2) {
+            width: 85% !important;
+        }
+
+        .hide-other-barangay .other-barangay-column,
+        .hide-other-barangay th:last-child,
+        .hide-other-barangay td:last-child {
+            display: none !important;
+        }
+        
+        .hide-other-barangay table {
+            width: 100% !important;
+        }
+        
+        .hide-other-barangay th:first-child {
+            width: 10% !important;
+        }
+        
+        .hide-other-barangay th:nth-child(2) {
+            width: 60% !important;
+        }
+        
+        .hide-other-barangay th:nth-child(3) {
+            width: 30% !important;
+        }
+        
+        .hide-other-barangay .table-primary th[colspan="4"] {
+            colspan: 3 !important;
+        }
+    }
+    
+    .modal-header {
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #dee2e6;
+    }
+    
+    .leader-info {
+        font-size: 1.1rem;
+        color: #333;
+    }
+    
+    @media print {
+        .modal-header {
+            background-color: white !important;
+            border-bottom: none !important;
+        }
+        
+        .leader-info {
+            margin-bottom: 20px;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+    }
+    
+    .modal-dialog {
+        max-width: 50% !important;
+    }
+    
+    .total-voters {
+        font-weight: bold;
+        font-size: 1.1rem;
+        background-color: #e3f2fd !important;
+    }
+    
+    .table thead th {
+        background-color: #e3f2fd !important;
+    }
+    
+    @media print {
+        @page {
+            size: portrait;
+            margin: 15mm;
+        }
+        
+        .total-voters {
+            background-color: transparent !important;
+            border: 1px solid black !important;
+            margin-bottom: 10px !important;
+        }
+        
+        .table thead th {
+            background-color: transparent !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+        
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 8px !important;
+        }
+        
+        .modal-footer, .btn-close {
+            display: none !important;
+        }
+        
+        .modal {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .modal-dialog {
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .modal-content {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        
+        .print-only-header {
+            display: block !important;
+            margin-bottom: 20px;
+        }
+        
+        .print-only-header h5 {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0;
+            padding: 0;
+        }
+    }
+
+    /* Add these styles for the RBH name links */
+    .table tbody td a {
+        color: #000 !important;  /* Black by default */
+        transition: color 0.2s;   /* Smooth transition */
+    }
+    
+    .table tbody td a:hover {
+        color: #0d6efd !important;  /* Bootstrap primary blue on hover */
+    }
+
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4e73df, #224abe);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #1cc88a, #169a6f);
+    }
+    
+    .bg-gradient-info {
+        background: linear-gradient(45deg, #36b9cc, #258391);
+    }
+    
+    .badge.bg-info {
+        background: linear-gradient(45deg, #36b9cc, #258391) !important;
+    }
+    
+    .card {
+        transition: transform 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+    
+    .cursor-pointer:hover {
+        opacity: 0.8;
+    }
+
+    .bg-gradient-warning {
+        background: linear-gradient(45deg, #f6c23e, #dda20a);
+    }
+
+    .bg-gradient-secondary {
+        background: linear-gradient(45deg, #858796, #60616f);
+    }
+</style>
+
+<script>
+function showVotersList(barangay, encodedLeader) {
+    const modal = new bootstrap.Modal(document.getElementById('votersListModal'));
+    const tableBody = document.getElementById('votersTableBody');
+    
+    // Show loading state
+    tableBody.innerHTML = '<tr><td colspan="4" class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></td></tr>';
+    modal.show();
+    
+    // Fetch voters list
+    fetch(`/reports/rbh_voters/${barangay}/${encodedLeader}`)
+        .then(response => response.json())
+        .then(data => {
+            // Update RBH name and total voters
+            document.getElementById('leaderName').textContent = data.leader;
+            document.getElementById('totalVoters').textContent = data.total_voters;
+            
+            // Update print header with RBH instead of Leader
+            document.getElementById('printHeader').textContent = 
+                `${data.barangay} - RBH: ${data.leader}`;
+            
+            // Generate table rows
+            tableBody.innerHTML = data.voters.map(voter => `
+                <tr>
+                    <td class="text-center">${voter.NO}</td>
+                    <td>${voter.VOTERS_NAME}</td>
+                    <td class="text-center">${voter.PRECINCT_NO}</td>
+                    <td>${voter.SITIO}</td>
+                </tr>
+            `).join('');
+        })
+        .catch(error => {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-danger">Error loading voters list</td></tr>';
+            console.error('Error:', error);
+        });
+}
+
+function printVotersList() {
+    window.print();
+}
+
+// Add base64 encoding function for the template
+window.b64EncodeUnicode = function(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,
+        function toSolidBytes(match, p1) {
+            return String.fromCharCode('0x' + p1);
+        }));
+}
+
+document.getElementById('hideOtherBarangay').addEventListener('change', function() {
+    document.body.classList.toggle('hide-other-barangay', this.checked);
+    
+    // Update colspan when checkbox changes
+    const headerCell = document.querySelector('.table-primary th[colspan="4"]');
+    if (headerCell) {
+        headerCell.setAttribute('colspan', this.checked ? '3' : '4');
+    }
+});
+
+function showMembers(rbhName, barangays) {
+    const modal = new bootstrap.Modal(document.getElementById('membersModal'));
+    document.getElementById('rbhName').textContent = `RBH: ${rbhName}`;
+    
+    // Fetch members for this RBH
+    fetch(`/reports/rbh_members/${encodeURIComponent(rbhName)}`)
+        .then(response => response.json())
+        .then(data => {
+            const membersList = document.getElementById('membersList');
+            membersList.innerHTML = data.members.map(member => `
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>${member.name}</div>
+                        <span class="badge bg-secondary">${member.barangay}</span>
+                    </div>
+                </div>
+            `).join('');
+        });
+    
+    modal.show();
+}
+</script>
+{% endblock %} 

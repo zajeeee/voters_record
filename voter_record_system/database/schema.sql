@@ -1,0 +1,8 @@
+-- Create leader_labels table
+CREATE TABLE IF NOT EXISTS leader_labels (
+    leader_name VARCHAR(255) NOT NULL,
+    label VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (leader_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4; 

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                {{ barangay }} - Leader: {{ leader }}
+                {% if formatted_date %}
+                <div class="small text-muted mt-1" style="font-size: 0.85rem;">As of {{ formatted_date }}</div>
+                {% endif %}
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.bl_list_barangay', barangay=barangay) }}{% if selected_date %}?date={{ selected_date }}{% endif %}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Leaders List
+            </a>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print me-2"></i>Print List
+            </button>
+        </div>
+    </div>
+
+    <!-- Voters List Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-primary">
+                        <tr>
+                            <th colspan="6" class="text-center">
+                                TOTAL VOTERS: {{ total_voters }}
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="text-center" style="width: 5%">NO.</th>
+                           <!--<th class="text-center" style="width: 10%">RECORD NO.</th>-->
+                            <th class="text-center" style="width: 35%">VOTER'S NAME</th>
+                            <!--<th class="text-center" style="width: 15%">BIRTHDATE</th>-->
+                            <th class="text-center" style="width: 15%">PRECINCT NO.</th>
+                            <th class="text-center" style="width: 20%">SITIO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voter in voters %}
+                        <tr>
+                            <td class="text-center">{{ voter.NO }}</td>
+                            <!--<td class="text-center">{{ voter.RECORD_NO }}</td>-->
+                            <td>{{ voter.VOTERS_NAME }}</td>
+                            <!--<td class="text-center">{{ voter.BIRTHDATE }}</td>-->
+                            <td class="text-center">{{ voter.PRECINCT_NO }}</td>
+                            <td>{{ voter.SITIO }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        @page {
+            size: landscape;
+            margin: 15mm;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+        
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            font-size: 12pt;
+        }
+        
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 8px !important;
+        }
+        
+        .table thead th {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+    }
+</style>
+{% endblock %} 

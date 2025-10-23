@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                Rice Beneficiary List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Grand Total Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4 offset-md-4">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-success text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Rice Beneficiaries</h6>
+                        <h3 class="card-title mb-0">{{ total_beneficiaries }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barangay Cards Grid -->
+    <div class="row g-4">
+        {% for data in barangay_data %}
+        <div class="col-md-3 col-sm-6 col-12">
+            <div class="card h-100 rounded-4 border-0 shadow hover-card">
+                <a href="{{ url_for('reports.rice_beneficiary_list_barangay', barangay=data.barangay) }}" class="text-decoration-none">
+                    <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+                        <h5 class="card-title mb-3 text-center" style="font-family: 'Poppins', sans-serif; color: #333;">
+                            {{ data.barangay }}
+                        </h5>
+                        <div class="d-flex flex-column align-items-center gap-2">
+                            <span class="badge bg-success rounded-pill">
+                                Beneficiaries: {{ data.total_beneficiaries }}
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+    .container-fluid {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 2rem !important;
+    }
+    .card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        border: none;
+        background: #ffffff;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        animation: fadeIn 0.5s ease-out;
+    }
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .card-title {
+        color: #2c3e50;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #2ec4b6, #21897e);
+    }
+    .badge {
+        padding: 8px 16px;
+        border-radius: 30px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        letter-spacing: 0.3px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .badge.bg-success { background-color: #2ec4b6 !important; }
+    .hover-card { transition: all 0.3s ease; }
+    .hover-card:hover { transform: translateY(-5px); }
+    @media (max-width: 768px) {
+        .card-title { font-size: 1rem; }
+        .badge { font-size: 0.8rem; padding: 6px 12px; }
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+{% endblock %} 

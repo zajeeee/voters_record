@@ -1,0 +1,2165 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4" style="background-color: #f5f5f5; min-height: 100vh;">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0 text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">VOTER RECORDS</h4>
+                <div class="d-flex align-items-center">
+                    <select id="barangayDropdown" class="form-select me-3" style="width: 200px;">
+                        <option value="">Select Barangay</option>
+                        {% for barangay in [
+                            "POB I", "POB II", "POB III", "POB IV", "POB V", "POB VI", "POB VII", "POB VIII",
+                            "POB IX", "POB X", "POB XI", "ADLAWAN", "BAGO", "BALIJUAGAN", "BANICA", "BARRA",
+                            "BATO", "BAYBAY", "BOLO", "CABUGAO", "CAGAY", "COGON", "CULAJAO", "CULASI",
+                            "DAYAO", "DINGINAN", "DUMOLOG", "GABU-AN", "INZO ARNALDO VILLAGE", "JUMAGUICJIC",
+                            "LANOT", "LAWA-AN", "LIBAS", "LIONG", "LOCTUGAN", "LONOY", "MILIBILI", "MONGPONG",
+                            "OLOTAYAN", "PUNTA COGON", "PUNTA TABUC", "SAN JOSE", "SIBAGUAN", "TALON",
+                            "TANQUE", "TANZA", "TIZA"
+                        ] %}
+                            <option value="{{ barangay }}" data-locked="false">{{ barangay }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if session.role == 'admin' %}
+                    <button class="btn btn-warning" onclick="showLockManagementModal()">
+                        <i class="fas fa-lock"></i> Manage Locks
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add this right after the Title Card and before the barangayRecordsSection -->
+    <div id="barangaySummaryCard" class="card rounded-4 border-0 shadow mb-4" style="display: none;">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-users fa-2x text-primary me-3"></i>
+                        <div>
+                            <h6 class="mb-0">Total Voters</h6>
+                            <h4 class="mb-0" id="totalVoters">0</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-box fa-2x text-success me-3"></i>
+                        <div>
+                            <h6 class="mb-0">Rice Beneficiaries</h6>
+                            <h4 class="mb-0" id="riceCount">0</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-tie fa-2x text-info me-3"></i>
+                        <div>
+                            <h6 class="mb-0">Barangay Leaders</h6>
+                            <h4 class="mb-0" id="leaderCount">0</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-user-shield fa-2x text-warning me-3"></i>
+                        <div>
+                            <h6 class="mb-0">BHW</h6>
+                            <h4 class="mb-0" id="bhwCount">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Barangay Records Table (Initially Hidden) -->
+    <div id="barangayRecordsSection" class="mt-4" style="display: none;">
+        <div class="card rounded-4 border-0 shadow mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-secondary me-3" onclick="hideBarangayRecords()">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Barangays
+                        </button>
+                        <h5 class="card-title mb-0" id="selectedBarangayTitle" style="font-family: 'Poppins', sans-serif;"></h5>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary me-2" onclick="showAddRecordModal()" style="background-color: #0052cc; border: none;">
+                            <i class="fas fa-plus me-2"></i>Add Record
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.print()" style="background-color: #0052cc; border: none; font-family: 'Poppins', sans-serif;">
+                            <i class="fas fa-print me-2"></i>Print Table
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Bar and Filters -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+                            <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search records..." style="font-family: 'Poppins', sans-serif;">
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <select id="duplicateFilter" class="form-select me-2" style="font-family: 'Poppins', sans-serif;">
+                            <option value="all">Show All Records</option>
+                            <option value="cross_matching">Cross Matching</option>
+                            <option value="validated_consolidated">Validated/Consolidated (Duplication)</option>
+                            <option value="pre_category_barangay">Pre Category Barangay</option>
+                            <option value="pre_category_rice">Pre Category Rice</option>
+                        </select>
+                        <select id="bhwFilter" class="form-select me-2" style="font-family: 'Poppins', sans-serif;">
+                            <option value="all">All BHW</option>
+                            <option value="with_bhw">With BHW</option>
+                            <option value="without_bhw">Without BHW</option>
+                        </select>
+                        <select id="tanodFilter" class="form-select me-2" style="font-family: 'Poppins', sans-serif;">
+                            <option value="all">All Tanod</option>
+                            <option value="with_tanod">With Tanod</option>
+                            <option value="without_tanod">Without Tanod</option>
+                        </select>
+                        <select id="remarksFilter" class="form-select" style="font-family: 'Poppins', sans-serif;">
+                            <option value="all">All Remarks</option>
+                            <option value="with_remarks">With Remarks</option>
+                            <option value="without_remarks">Without Remarks</option>
+                            <option value="uh">UH</option>
+                            <option value="auntie">AUNTIE</option>
+                            <option value="bilas">BILAS</option>
+                            <option value="grand_daughter">GRAND DAUGHTER</option>
+                            <option value="brother">BROTHER</option>
+                            <option value="brother_in_law">BROTHER IN LAW</option>
+                            <option value="cousin">COUSIN</option>
+                            <option value="daughter">DAUGHTER</option>
+                            <option value="daughter_in_law">DAUGHTER IN LAW</option>
+                            <option value="father">FATHER</option>
+                            <option value="grand_mother">GRAND MOTHER</option>
+                            <option value="grandson">GRANDSON</option>
+                            <option value="helper">HELPER</option>
+                            <option value="husband">HUSBAND</option>
+                            <option value="inlaw">INLAW</option>
+                            <option value="mother">MOTHER</option>
+                            <option value="mother_in_law">MOTHER IN LAW</option>
+                            <option value="nephew">NEPHEW</option>
+                            <option value="niece">NIECE</option>
+                            <option value="sister">SISTER</option>
+                            <option value="sister_in_law">SISTER IN LAW</option>
+                            <option value="son">SON</option>
+                            <option value="son_in_law">SON IN LAW</option>
+                            <option value="step_daughter">STEP DAUGHTER</option>
+                            <option value="step_son">STEP SON</option>
+                            <option value="uncle">UNCLE</option>
+                            <option value="wife">WIFE</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table Section -->
+                <div class="table-responsive bg-white rounded shadow">
+                    <table class="table table-bordered table-hover mb-0">
+                        <!-- Existing table headers and structure -->
+                        <thead>
+                            <tr>
+                                <th class="text-center bg-success text-white small-header" style="width: 5%" rowspan="3">NO.</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 15%" rowspan="3">VOTER'S NAME</th>
+                                <!-- Remove or comment out birthdate column -->
+                                <!-- <th class="text-center bg-success text-white small-header" style="width: 10%" rowspan="3">BIRTHDATE</th> -->
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">PRECINCT NO.</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 10%" rowspan="3">BARANGAY</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">SITIO</th>
+                                <th class="text-center bg-success text-white small-header" rowspan="3">RICE BENEFICIARY</th>
+                                <th class="text-center bg-success text-white small-header" colspan="4">CATEGORY OF LEADERS</th>
+                                <th class="text-center bg-success text-white small-header" colspan="3" rowspan="2">LEVEL</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">BL Family Relation</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">RB Family Relation</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">RBH NAME</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">BL NAME</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">BHW NAME</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">TANOD NAME</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 8%" rowspan="3">REMARKS</th>
+                                <th class="text-center bg-success text-white small-header" style="width: 5%" rowspan="3">ACTION</th>
+                            </tr>
+                            <tr>
+                                <th class="text-center bg-success text-white small-header">RICE BENEFICIARY HEAD</th>
+                                <th class="text-center bg-success text-white small-header">BARANGAY LEADER</th>
+                                <th class="text-center bg-success text-white small-header">BHW</th>
+                                <th class="text-center bg-success text-white small-header">TANOD</th>
+                            </tr>
+                            <tr>
+                                <th class="text-center bg-success text-white small-header">1</th>
+                                <th class="text-center bg-success text-white small-header">2</th>
+                                <th class="text-center bg-success text-white small-header">3</th>
+                                <th class="text-center bg-success text-white small-header">4</th>
+                                <th class="text-center bg-success text-white small-header">1</th>
+                                <th class="text-center bg-success text-white small-header">2</th>
+                                <th class="text-center bg-success text-white small-header">3</th>
+                            </tr>
+                        </thead>
+                        <tbody id="barangayRecordsBody">
+                            <!-- Records will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Record Modal -->
+    <div class="modal fade" id="addRecordModal" tabindex="-1" aria-labelledby="addRecordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white" style="background-color: #0052cc !important;">
+                    <h5 class="modal-title" id="addRecordModalLabel" style="font-family: 'Poppins', sans-serif;">Add New Record</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addRecordForm" method="POST" action="{{ url_for('add_record') }}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="voters_name" class="form-label">Voter's Name</label>
+                                <input type="text" class="form-control" id="voters_name" name="voters_name" required>
+                            </div>
+                            <div class="col-md-3" style="display: none;">
+                                <label for="birthdate" class="form-label">Birthdate</label>
+                                <input type="date" class="form-control" id="birthdate" name="birthdate">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="precinct_no" class="form-label">Precinct No.</label>
+                                <input type="text" class="form-control" id="precinct_no" name="precinct_no" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="sitio" class="form-label">Sitio</label>
+                                <input type="text" class="form-control" id="sitio" name="sitio">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="barangay" class="form-label">Barangay</label>
+                                <input type="text" class="form-control" id="barangay" name="barangay" required>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="rice_beneficiary" name="rice_beneficiary_1" value="1">
+                                            <label class="form-check-label" for="rice_beneficiary">Rice Beneficiary</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="rice_beneficiary_head" name="rice_beneficiary_head_2" value="1">
+                                            <label class="form-check-label" for="rice_beneficiary_head">Rice Beneficiary Head</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="barangay_leader" name="barangay_leader_3" value="1">
+                                            <label class="form-check-label" for="barangay_leader">Barangay Leader</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="bhw" name="bhw_4" value="1">
+                                            <label class="form-check-label" for="bhw">BHW</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="tanod" name="tanod_5" value="1">
+                                            <label class="form-check-label" for="tanod">Tanod</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="level_1" name="level_1" value="1">
+                                            <label class="form-check-label" for="level_1">Level 1</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="level_2" name="level_2" value="1">
+                                            <label class="form-check-label" for="level_2">Level 2</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="level_3" name="level_3" value="1">
+                                            <label class="form-check-label" for="level_3">Level 3</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="remarks" class="form-label">BL FAMILY RELATION</label>
+                                <textarea class="form-control" id="remarks" name="remarks" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="rbh_name" class="form-label">RBH Name</label>
+                                <input type="text" class="form-control" id="rbh_name" name="rbh_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bl_name" class="form-label">BL Name</label>
+                                <input type="text" class="form-control" id="bl_name" name="bl_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bhw_name" class="form-label">BHW Name</label>
+                                <input type="text" class="form-control" id="bhw_name" name="bhw_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="tanod_name" class="form-label">Tanod Name</label>
+                                <input type="text" class="form-control" id="tanod_name" name="tanod_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="color_highlight" class="form-label">Color Highlight</label>
+                                <select class="form-control" id="color_highlight" name="color_highlight">
+                                    <option value="">No Color</option>
+                                    <option value="#FF8787">Red</option>
+                                </select>
+                            </div>
+                            <!-- Photo Upload Section (Initially Hidden) -->
+                            <div class="col-12" id="photoUploadSection" style="display: none;">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="photo" class="form-label">Upload Photo</label>
+                                        <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                                        <div class="form-text">Only JPG, PNG, and JPEG files are allowed.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div id="photoPreview" class="mt-2" style="display: none;">
+                                            <img id="previewImage" src="" alt="Preview" style="max-width: 200px; max-height: 200px; object-fit: contain;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="rb_family_relation" class="form-label">RB Family Relation</label>
+                                <div class="input-group">
+                                    <select class="form-control" id="rb_family_relation_select" onchange="handleRbFamilyRelationChange(this, 'rb_family_relation')">
+                                        <option value="">Select Relation</option>
+                                        <option value="UNIT HEAD">UNIT HEAD</option>
+                                        <option value="HUSBAND">HUSBAND</option>
+                                        <option value="DEPENDENT">DEPENDENT</option>
+                                        <option value="SOLO">SOLO</option>
+                                        <option value="OTHERS">OTHERS</option>
+                                    </select>
+                                    <input type="text" class="form-control" id="rb_family_relation" name="rb_family_relation" style="display: none;" placeholder="Enter custom relation">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="remarks_2" class="form-label">Remarks</label>
+                                <textarea class="form-control" id="remarks_2" name="remarks_2" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" form="addRecordForm" class="btn btn-primary" style="background-color: #0052cc;">Save Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Print Selection Modal -->
+    <div class="modal fade" id="printSelectionModal" tabindex="-1" aria-labelledby="printSelectionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white" style="background-color: #0052cc !important;">
+                    <h5 class="modal-title" id="printSelectionModalLabel" style="font-family: 'Poppins', sans-serif;">Select Columns to Print</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-end mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-2" onclick="window.selectAllColumns()" style="font-family: 'Poppins', sans-serif;">
+                            <i class="fas fa-check-square me-1"></i>Select All
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.deselectAllColumns()" style="font-family: 'Poppins', sans-serif;">
+                            <i class="fas fa-square me-1"></i>Deselect All
+                        </button>
+                    </div>
+                    <div class="row g-3">
+                        <!-- Basic Information -->
+                        <div class="col-12">
+                            <strong class="d-block mb-2">Basic Information</strong>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_no" value="0" checked>
+                                        <label class="form-check-label" for="print_no">NO.</label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_name" value="1" checked>
+                                        <label class="form-check-label" for="print_name">VOTER'S NAME</label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_birthdate" value="2" checked>
+                                        <label class="form-check-label" for="print_birthdate">BIRTHDATE</label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_precinct" value="3" checked>
+                                        <label class="form-check-label" for="print_precinct">PRECINCT NO.</label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_barangay" value="4" checked>
+                                        <label class="form-check-label" for="print_barangay">BARANGAY</label>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_sitio" value="5" checked>
+                                        <label class="form-check-label" for="print_sitio">SITIO</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Rice Beneficiary Group -->
+                        <div class="col-12">
+                            <strong class="d-block mb-2">Rice Beneficiary Group</strong>
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_rb" value="6" checked>
+                                        <label class="form-check-label" for="print_rb">RICE BENEFICIARY (1)</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_rbh" value="7" checked>
+                                        <label class="form-check-label" for="print_rbh">RICE BENEFICIARY HEAD (2)</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_bl" value="8" checked>
+                                        <label class="form-check-label" for="print_bl">BARANGAY LEADER (3)</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Level Group -->
+                        <div class="col-12">
+                            <strong class="d-block mb-2">Level</strong>
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_level1" value="9" checked>
+                                        <label class="form-check-label" for="print_level1">LEVEL 1</label>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_level2" value="10" checked>
+                                        <label class="form-check-label" for="print_level2">LEVEL 2</label>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_level3" value="11" checked>
+                                        <label class="form-check-label" for="print_level3">LEVEL 3</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Additional Information -->
+                        <div class="col-12">
+                            <strong class="d-block mb-2">Additional Information</strong>
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_remarks" value="12" checked>
+                                        <label class="form-check-label" for="print_remarks">BL FAMILY RELATION</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_rbh_name" value="13" checked>
+                                        <label class="form-check-label" for="print_rbh_name">RBH NAME</label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input print-column" type="checkbox" id="print_bl_name" value="14" checked>
+                                        <label class="form-check-label" for="print_bl_name">BL NAME</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="handlePrintFromModal()" style="background-color: #0052cc;">
+                        <i class="fas fa-print me-2"></i>Print Selected
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Record Modal -->
+    <div class="modal fade" id="editRecordModal" tabindex="-1" aria-labelledby="editRecordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white" style="background-color: #0052cc !important;">
+                    <h5 class="modal-title" id="editRecordModalLabel" style="font-family: 'Poppins', sans-serif;">Edit Record</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editRecordForm" method="POST">
+                        <input type="hidden" id="edit_record_id" name="record_id">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="edit_voters_name" class="form-label">Voter's Name</label>
+                                <input type="text" class="form-control" id="edit_voters_name" name="voters_name" required>
+                            </div>
+                            <div class="col-md-3" style="display: none;">
+                                <label for="edit_birthdate" class="form-label">Birthdate</label>
+                                <input type="date" class="form-control" id="edit_birthdate" name="birthdate">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="edit_precinct_no" class="form-label">Precinct No.</label>
+                                <input type="text" class="form-control" id="edit_precinct_no" name="precinct_no" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="edit_sitio" class="form-label">Sitio</label>
+                                <input type="text" class="form-control" id="edit_sitio" name="sitio">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_barangay" class="form-label">Barangay</label>
+                                <input type="text" class="form-control" id="edit_barangay" name="barangay" required readonly>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_rice_beneficiary" name="rice_beneficiary_1" value="1">
+                                            <label class="form-check-label" for="edit_rice_beneficiary">Rice Beneficiary</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_rice_beneficiary_head" name="rice_beneficiary_head_2" value="1">
+                                            <label class="form-check-label" for="edit_rice_beneficiary_head">Rice Beneficiary Head</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_barangay_leader" name="barangay_leader_3" value="1">
+                                            <label class="form-check-label" for="edit_barangay_leader">Barangay Leader</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_bhw" name="bhw_4" value="1">
+                                            <label class="form-check-label" for="edit_bhw">BHW</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_tanod" name="tanod_5" value="1">
+                                            <label class="form-check-label" for="edit_tanod">Tanod</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_level_1" name="level_1" value="1">
+                                            <label class="form-check-label" for="edit_level_1">Level 1</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_level_2" name="level_2" value="1">
+                                            <label class="form-check-label" for="edit_level_2">Level 2</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit_level_3" name="level_3" value="1">
+                                            <label class="form-check-label" for="edit_level_3">Level 3</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="edit_remarks" class="form-label">BL FAMILY RELATION</label>
+                                <textarea class="form-control" id="edit_remarks" name="remarks" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_rbh_name" class="form-label">RBH Name</label>
+                                <input type="text" class="form-control" id="edit_rbh_name" name="rbh_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_bl_name" class="form-label">BL Name</label>
+                                <input type="text" class="form-control" id="edit_bl_name" name="bl_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_bhw_name" class="form-label">BHW Name</label>
+                                <input type="text" class="form-control" id="edit_bhw_name" name="bhw_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_tanod_name" class="form-label">Tanod Name</label>
+                                <input type="text" class="form-control" id="edit_tanod_name" name="tanod_name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_color_highlight" class="form-label">Color Highlight</label>
+                                <select class="form-control" id="edit_color_highlight" name="color_highlight">
+                                    <option value="">No Color</option>
+                                    <option value="#FF8787">Red</option>
+                                </select>
+                            </div>
+                            <!-- Photo Upload Section for Edit Form (Initially Hidden) -->
+                            <div class="col-12" id="editPhotoUploadSection" style="display: none;">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="edit_photo" class="form-label">Upload Photo</label>
+                                        <input type="file" class="form-control" id="edit_photo" name="photo" accept="image/*">
+                                        <div class="form-text">Only JPG, PNG, and JPEG files are allowed.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div id="editPhotoPreview" class="mt-2" style="display: none;">
+                                            <img id="editPreviewImage" src="" alt="Preview" style="max-width: 200px; max-height: 200px; object-fit: contain;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="edit_rb_family_relation" class="form-label">RB Family Relation</label>
+                                <div class="input-group">
+                                    <select class="form-control" id="edit_rb_family_relation_select" onchange="handleRbFamilyRelationChange(this, 'edit_rb_family_relation')">
+                                        <option value="">Select Relation</option>
+                                        <option value="UNIT HEAD">UNIT HEAD</option>
+                                        <option value="HUSBAND">HUSBAND</option>
+                                        <option value="DEPENDENT">DEPENDENT</option>
+                                        <option value="SOLO">SOLO</option>
+                                        <option value="OTHERS">OTHERS</option>
+                                    </select>
+                                    <input type="text" class="form-control" id="edit_rb_family_relation" name="rb_family_relation" style="display: none;" placeholder="Enter custom relation">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <label for="edit_remarks_2" class="form-label">Remarks</label>
+                                <textarea class="form-control" id="edit_remarks_2" name="remarks_2" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" form="editRecordForm" class="btn btn-primary" style="background-color: #0052cc;">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 bg-white p-3 rounded shadow">
+        <p class="mb-1 text-success"><strong>LEGEND:</strong></p>
+        <p class="mb-1">RB - RICE BENEFICIARY</p>
+        <p class="mb-1">RBH - RICE BENEFICIARY HEAD</p>
+        <p class="mb-1">BL - BARANGAY LEADER</p>
+        <p class="mb-1">1, 2, 3 - LEVEL INDICATORS</p>
+    </div>
+</div>
+
+<!-- Photo Preview Modal -->
+<div class="modal fade" id="photoPreviewModal" tabindex="-1" aria-labelledby="photoPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="photoPreviewModalLabel" style="font-family: 'Poppins', sans-serif;"></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <img id="previewPhoto" src="" alt="Photo Preview">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Password Verification Modal -->
+<div class="modal fade" id="passwordVerificationModal" tabindex="-1" aria-labelledby="passwordVerificationModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="passwordVerificationModalLabel">Access Verification</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Please enter your password to access <strong id="selectedBarangayName"></strong> records:</p>
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input type="password" class="form-control" id="accessPassword" placeholder="Enter your password">
+                    </div>
+                    <div class="invalid-feedback" id="passwordError">
+                        Invalid password. Please try again.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="verifyPassword()">
+                    <i class="fas fa-unlock-alt me-2"></i>Access Records
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add this before the closing </div> of the container -->
+{% if session.role == 'admin' %}
+<!-- Lock Management Modal -->
+<div class="modal fade" id="lockManagementModal" tabindex="-1" aria-labelledby="lockManagementModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="lockManagementModalLabel">Manage Barangay Locks</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Barangay</th>
+                                <th>Status</th>
+                                <th>Locked By</th>
+                                <th>Locked At</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lockManagementTableBody">
+                            <!-- Will be populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    /* Import Poppins font */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    /* Modern Table Styling */
+    .table {
+        border-collapse: collapse;
+        margin-bottom: 0;
+        background-color: #fff;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .table th, .table td {
+        vertical-align: middle;
+        border: 1px solid #e9ecef;
+        padding: 14px;
+        font-size: 14px;
+        font-family: 'Poppins', sans-serif;
+        color: #2c3e50;
+    }
+
+    .table thead th {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        padding: 16px 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+        transition: all 0.3s ease;
+    }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(45deg, #3a86ff, #4361ee);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(74, 97, 238, 0.3);
+    }
+
+    .btn-secondary {
+        background: linear-gradient(45deg, #6c757d, #495057);
+        border: none;
+    }
+
+    .btn-secondary:hover {
+        background: linear-gradient(45deg, #495057, #6c757d);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108, 117, 125, 0.3);
+    }
+
+    /* Form Control Styling */
+    .form-control, .form-select {
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+        padding: 10px 15px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #4361ee;
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    }
+
+    /* Input Group Styling */
+    .input-group {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .input-group-text {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-right: none;
+        padding: 10px 15px;
+    }
+
+    /* Modal Styling */
+    .modal-content {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .modal-header {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white;
+        border-radius: 15px 15px 0 0;
+        padding: 20px;
+    }
+
+    .modal-title {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 600;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #e9ecef;
+        padding: 20px;
+    }
+
+    /* Photo Preview Styling */
+    .voter-photo-thumbnail {
+        transition: all 0.3s ease;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .voter-photo-thumbnail:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #4361ee;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #3a86ff;
+    }
+
+    /* Animation Effects */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card, .modal {
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    /* Error Message Styling */
+    .error-message {
+        background: linear-gradient(45deg, #dc3545, #ff4d5a);
+        color: white;
+        padding: 15px 25px;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+        font-family: 'Poppins', sans-serif;
+        font-weight: 500;
+    }
+
+    /* Keep existing print styles */
+    @media print {
+        /* ... existing print styles ... */
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Cache DOM elements that are frequently accessed
+    const barangayRecordsSection = document.getElementById('barangayRecordsSection');
+    const barangaySummaryCard = document.getElementById('barangaySummaryCard');
+    const selectedBarangayTitle = document.getElementById('selectedBarangayTitle');
+    const barangayRecordsBody = document.getElementById('barangayRecordsBody');
+    const searchInput = document.getElementById('searchInput');
+    const duplicateFilter = document.getElementById('duplicateFilter');
+    const remarksFilter = document.getElementById('remarksFilter');
+    const bhwFilter = document.getElementById('bhwFilter');
+    const tanodFilter = document.getElementById('tanodFilter');
+    const barangayDropdown = document.getElementById('barangayDropdown');
+
+    let currentBarangay = '';
+    let selectedBarangay = '';
+    let cachedRecords = {};  // Cache for barangay records
+    
+    // Debounce function to limit filter execution frequency
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // Optimize filterTable function
+    const filterTable = debounce(function() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterValue = duplicateFilter.value;
+        const remarksValue = remarksFilter.value;
+        const bhwValue = bhwFilter.value;
+        const tanodValue = tanodFilter.value;
+        const rows = barangayRecordsBody.querySelectorAll('tr');
+        
+        let visibleRowNumber = 1;
+        
+        rows.forEach(row => {
+            const cells = row.cells;
+            const voterName = cells[1].textContent.toLowerCase();
+            const rbhName = cells[15].textContent.trim();
+            const blName = cells[16].textContent.trim();
+            const remarks = cells[13].textContent.trim().toLowerCase(); // BL Family Relation column
+            const hasColor = row.style.backgroundColor !== '';
+            const bhwName = cells[17].textContent.trim();
+            const tanodName = cells[18].textContent.trim();
+
+            let show = true;
+
+            // Combine all filter checks
+            if (searchTerm && !voterName.includes(searchTerm)) {
+                show = false;
+            } else if (filterValue !== 'all') {
+                switch (filterValue) {
+                    case 'cross_matching':
+                        show = rbhName !== '' || blName !== '';
+                        break;
+                    case 'validated_consolidated':
+                        show = rbhName !== '' && blName !== '';
+                        break;
+                    case 'pre_category_barangay':
+                        show = blName !== '';
+                        break;
+                    case 'pre_category_rice':
+                        show = rbhName !== '';
+                        break;
+                }
+            }
+
+            if (show && bhwValue !== 'all') {
+                show = bhwValue === 'with_bhw' ? bhwName !== '' : bhwName === '';
+            }
+
+            if (show && tanodValue !== 'all') {
+                show = tanodValue === 'with_tanod' ? tanodName !== '' : tanodName === '';
+            }
+
+            if (show && remarksValue !== 'all') {
+                if (remarksValue === 'with_remarks') {
+                    show = remarks !== '';
+                } else if (remarksValue === 'without_remarks') {
+                    show = remarks === '';
+                } else if (remarksValue === 'uh') {
+                    show = remarks.toLowerCase() === 'uh';
+                } else {
+                    // For specific remarks (auntie, bilas, etc.)
+                    show = remarks === remarksValue.toLowerCase();
+                }
+            }
+
+            if (show && hasColor) {
+                show = colorValue === 'with_color' ? hasColor : !hasColor;
+            }
+
+            row.style.display = show ? '' : 'none';
+            if (show) {
+                cells[0].textContent = visibleRowNumber++;
+            }
+        });
+    }, 150);  // Debounce delay of 150ms
+
+    // Optimize showBarangayRecords function
+    window.showBarangayRecords = function(barangay) {
+        if (cachedRecords[barangay]) {
+            updateBarangayDisplay(barangay, cachedRecords[barangay]);
+            return;
+        }
+
+        currentBarangay = barangay;
+        barangayRecordsSection.style.display = 'block';
+        selectedBarangayTitle.textContent = barangay + ' Records';
+        barangaySummaryCard.style.display = 'block';
+
+        fetch(`/get_barangay_records/${encodeURIComponent(barangay)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                // Cache the records
+                cachedRecords[barangay] = data;
+                updateBarangayDisplay(barangay, data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error fetching records. Please try again.');
+            });
+    }
+
+    // Helper function to update the display with barangay data
+    function updateBarangayDisplay(barangay, data) {
+        // Update summary counts
+        document.getElementById('totalVoters').textContent = data.records.length;
+        document.getElementById('riceCount').textContent = data.records.filter(r => r.RICE_BENEFICIARY_1 === '1').length;
+        document.getElementById('leaderCount').textContent = data.records.filter(r => r.BARANGAY_LEADER_3 === '1').length;
+        document.getElementById('bhwCount').textContent = data.records.filter(r => r.BHW_4 === '1').length;
+
+        // Build table rows in a document fragment
+        const fragment = document.createDocumentFragment();
+        data.records.forEach((record, index) => {
+            const row = document.createElement('tr');
+            if (record.COLOR_HIGHLIGHT) {
+                row.style.backgroundColor = record.COLOR_HIGHLIGHT;
+            }
+            
+            // Use template literal for better performance
+            row.innerHTML = `
+                <td class="text-center">${index + 1}</td>
+                <td>${record.VOTERS_NAME || ''}</td>
+                <td class="text-center">${record.PRECINCT_NO || ''}</td>
+                <td>${record.BARANGAY || ''}</td>
+                <td>${record.SITIO || ''}</td>
+                <td class="text-center">${record.RICE_BENEFICIARY_1 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.RICE_BENEFICIARY_HEAD_2 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.BARANGAY_LEADER_3 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.BHW_4 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.TANOD_5 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.LEVEL_1 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.LEVEL_2 === '1' ? '✓' : ''}</td>
+                <td class="text-center">${record.LEVEL_3 === '1' ? '✓' : ''}</td>
+                <td>${record.REMARKS || ''}</td>
+                <td>${record.RB_FAMILY_RELATION || ''}</td>
+                <td>${record.RBH_NAME || ''}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <span>${record.BL_NAME || ''}</span>
+                        ${record.PHOTO ? `
+                            <div class="ms-2">
+                                <img src="/${record.PHOTO}" 
+                                     alt="Voter Photo" 
+                                     class="voter-photo-thumbnail"
+                                     onclick="showPhotoPreview('/${record.PHOTO}', '${record.VOTERS_NAME}')"
+                                     style="cursor: pointer; width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+                            </div>
+                        ` : ''}
+                    </div>
+                </td>
+                <td>${record.BHW_NAME || ''}</td>
+                <td>${record.TANOD_NAME || ''}</td>
+                <td>${record.REMARKS_2 || ''}</td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-primary" onclick='showEditModal(${JSON.stringify(record)})'>
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </td>
+            `;
+            fragment.appendChild(row);
+        });
+
+        // Clear and update table body in one operation
+        barangayRecordsBody.innerHTML = '';
+        barangayRecordsBody.appendChild(fragment);
+
+        // Apply current filters
+        filterTable();
+    }
+
+    // Add event listeners with debouncing
+    searchInput.addEventListener('input', filterTable);
+    duplicateFilter.addEventListener('change', filterTable);
+    remarksFilter.addEventListener('change', filterTable);
+    bhwFilter.addEventListener('change', filterTable);
+    tanodFilter.addEventListener('change', filterTable);
+
+    // Clear cache when adding/editing records
+    window.clearBarangayCache = function(barangay) {
+        delete cachedRecords[barangay];
+    }
+
+    // Update the form submission handlers to clear cache
+    const addRecordForm = document.getElementById('addRecordForm');
+    if (addRecordForm) {
+        addRecordForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // ... existing form submission code ...
+            clearBarangayCache(currentBarangay);
+        });
+    }
+
+    document.getElementById('editRecordForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        // ... existing form submission code ...
+        clearBarangayCache(currentBarangay);
+    });
+});
+
+// ... existing code ...
+
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const duplicateFilter = document.getElementById('duplicateFilter');
+    const remarksFilter = document.getElementById('remarksFilter');
+    const bhwFilter = document.getElementById('bhwFilter');  // Add this line
+    const tanodFilter = document.getElementById('tanodFilter');  // Add this line
+    const tableRows = document.querySelectorAll('tbody tr');
+    let currentBarangay = '';
+    let selectedBarangay = '';
+    const passwordVerificationModal = new bootstrap.Modal(document.getElementById('passwordVerificationModal'));
+
+    // Add form submission handler
+    const addRecordForm = document.getElementById('addRecordForm');
+    if (addRecordForm) {
+        addRecordForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.text();
+            })
+            .then(data => {
+                // Close the modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addRecordModal'));
+                modal.hide();
+                
+                // Refresh the current barangay records
+                if (currentBarangay) {
+                    showBarangayRecords(currentBarangay);
+                }
+                
+                // Reset the form
+                addRecordForm.reset();
+                
+                // Show success message with Barangay name
+                const successMessage = `✅ New voter record has been successfully added to ${currentBarangay}`;
+                const messageDiv = document.createElement('div');
+                messageDiv.style.position = 'fixed';
+                messageDiv.style.top = '20px';
+                messageDiv.style.left = '50%';
+                messageDiv.style.transform = 'translateX(-50%)';
+                messageDiv.style.backgroundColor = '#4CAF50';
+                messageDiv.style.color = 'white';
+                messageDiv.style.padding = '15px 25px';
+                messageDiv.style.borderRadius = '8px';
+                messageDiv.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+                messageDiv.style.zIndex = '9999';
+                messageDiv.style.fontFamily = "'Poppins', sans-serif";
+                messageDiv.textContent = successMessage;
+                
+                document.body.appendChild(messageDiv);
+                
+                // Remove the message after 3 seconds
+                setTimeout(() => {
+                    messageDiv.style.opacity = '0';
+                    messageDiv.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => {
+                        document.body.removeChild(messageDiv);
+                    }, 500);
+                }, 3000);
+
+                // Fetch updated barangay stats and update the card
+                fetch(`/get_barangay_stats/${encodeURIComponent(currentBarangay)}`)
+                    .then(response => response.json())
+                    .then(stats => {
+                        const barangayCard = document.querySelector(`[onclick="showBarangayRecords('${currentBarangay}')"]`);
+                        if (barangayCard) {
+                            const statsDiv = barangayCard.querySelector('.small.text-muted');
+                            const totalBadge = barangayCard.querySelector('.badge');
+                            if (stats) {
+                                totalBadge.textContent = `Total Records: ${stats.total_voters}`;
+                                statsDiv.innerHTML = `
+                                    <span title="Rice Beneficiaries">RB: ${stats.rice_beneficiaries}</span> |
+                                    <span title="Rice Beneficiary Heads">RBH: ${stats.rbh_count}</span> |
+                                    <span title="Barangay Leaders">BL: ${stats.bl_count}</span>
+                                `;
+                            }
+                        }
+                    })
+                    .catch(error => console.error('Error updating stats:', error));
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Show error message
+                const errorMessage = document.createElement('div');
+                errorMessage.style.position = 'fixed';
+                errorMessage.style.top = '20px';
+                errorMessage.style.left = '50%';
+                errorMessage.style.transform = 'translateX(-50%)';
+                errorMessage.style.backgroundColor = '#f44336';
+                errorMessage.style.color = 'white';
+                errorMessage.style.padding = '15px 25px';
+                errorMessage.style.borderRadius = '8px';
+                errorMessage.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+                errorMessage.style.zIndex = '9999';
+                errorMessage.style.fontFamily = "'Poppins', sans-serif";
+                errorMessage.textContent = '❌ Unable to add record. Please try again.';
+                
+                document.body.appendChild(errorMessage);
+                
+                // Remove the message after 3 seconds
+                setTimeout(() => {
+                    errorMessage.style.opacity = '0';
+                    errorMessage.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => {
+                        document.body.removeChild(errorMessage);
+                    }, 500);
+                }, 3000);
+            });
+        });
+    }
+
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterValue = duplicateFilter.value;
+        const remarksValue = remarksFilter.value;
+        const bhwValue = bhwFilter.value;
+        const tanodValue = tanodFilter.value;
+        const rows = document.querySelectorAll('#barangayRecordsBody tr');
+        
+        rows.forEach(row => {
+            let show = true;
+            const cells = row.cells;
+            const voterName = cells[1].textContent.toLowerCase();
+            const rbhName = cells[15].textContent.trim();
+            const blName = cells[16].textContent.trim();
+            const remarks = cells[13].textContent.trim().toLowerCase(); // BL Family Relation column
+            const bhwName = cells[17].textContent.trim();
+            const tanodName = cells[18].textContent.trim();
+
+            // Search filter
+            if (searchTerm) {
+                show = voterName.includes(searchTerm);
+            }
+            
+            // Category filters
+            if (show && filterValue !== 'all') {
+                switch (filterValue) {
+                    case 'cross_matching':
+                        show = rbhName !== '' || blName !== '';
+                        break;
+                    case 'validated_consolidated':
+                        show = rbhName !== '' && blName !== '';
+                        break;
+                    case 'pre_category_barangay':
+                        show = blName !== '';
+                        break;
+                    case 'pre_category_rice':
+                        show = rbhName !== '';
+                        break;
+                }
+            }
+            
+            // BHW filter
+            if (show && bhwValue !== 'all') {
+                switch (bhwValue) {
+                    case 'with_bhw':
+                        show = bhwName !== '';
+                        break;
+                    case 'without_bhw':
+                        show = bhwName === '';
+                        break;
+                }
+            }
+
+            // Tanod filter
+            if (show && tanodValue !== 'all') {
+                switch (tanodValue) {
+                    case 'with_tanod':
+                        show = tanodName !== '';
+                        break;
+                    case 'without_tanod':
+                        show = tanodName === '';
+                        break;
+                }
+            }
+            
+            // Remarks filter (BL Family Relation)
+            if (show && remarksValue !== 'all') {
+                if (remarksValue === 'with_remarks') {
+                    show = remarks !== '';
+                } else if (remarksValue === 'without_remarks') {
+                    show = remarks === '';
+                } else if (remarksValue === 'uh') {
+                    show = remarks.toLowerCase() === 'uh';
+                } else {
+                    // For specific remarks (auntie, bilas, etc.)
+                    show = remarks === remarksValue.toLowerCase();
+                }
+            }
+
+            row.style.display = show ? '' : 'none';
+        });
+
+        // Update the sequence numbers for visible rows
+        let visibleRowNumber = 1;
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                row.cells[0].textContent = visibleRowNumber++;
+            }
+        });
+    }
+    
+    // Add event listeners for filtering
+    searchInput.addEventListener('input', filterTable);
+    duplicateFilter.addEventListener('change', filterTable);
+    remarksFilter.addEventListener('change', filterTable);
+    bhwFilter.addEventListener('change', filterTable);
+    tanodFilter.addEventListener('change', filterTable);
+    
+    // Call filterTable initially to set up initial numbering
+    filterTable();
+
+    // Print selection functions
+    window.selectAllColumns = function() {
+        document.querySelectorAll('.print-column').forEach(checkbox => {
+            checkbox.checked = true;
+        });
+    }
+
+    window.deselectAllColumns = function() {
+        document.querySelectorAll('.print-column').forEach(checkbox => {
+            checkbox.checked = false;
+        });
+    }
+
+    function handlePrintFromModal() {
+        // Close the modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('printSelectionModal'));
+        modal.hide();
+        
+        // Call the print function
+        handlePrint();
+    }
+
+    function handlePrint() {
+        // Get selected columns
+        const selectedColumns = Array.from(document.querySelectorAll('.print-column:checked')).map(cb => parseInt(cb.value));
+        
+        // Get table elements
+        const table = document.querySelector('.table');
+        const headers = table.querySelectorAll('thead tr');
+        const rows = table.querySelectorAll('tbody tr');
+        
+        // Handle first header row (main headers)
+        const firstHeaderRow = headers[0];
+        const secondHeaderRow = headers[1];
+        const firstRowCells = firstHeaderRow.querySelectorAll('th');
+        const secondRowCells = secondHeaderRow.querySelectorAll('th');
+
+        // Create a mapping for special columns and their indicators
+        const columnMapping = {
+            'RICE BENEFICIARY': { index: 6, indicator: '1' },
+            'RICE BENEFICIARY HEAD': { index: 7, indicator: '2' },
+            'BARANGAY LEADER': { index: 8, indicator: '3' }
+        };
+
+        // Hide unselected columns in first header row
+        firstRowCells.forEach((cell, index) => {
+            const cellText = cell.textContent.trim();
+            const shouldHide = !selectedColumns.includes(index);
+            
+            // Skip the ACTION column
+            if (index === firstRowCells.length - 1) {
+                cell.classList.add('hide-print');
+                return;
+            }
+
+            cell.classList.toggle('hide-print', shouldHide);
+            
+            // Handle special columns with indicators
+            if (columnMapping[cellText]) {
+                const { index: mappedIndex } = columnMapping[cellText];
+                if (selectedColumns.includes(mappedIndex)) {
+                    cell.classList.remove('hide-print');
+                } else {
+                    cell.classList.add('hide-print');
+                }
+            }
+        });
+
+        // Handle second header row (numbers)
+        secondRowCells.forEach((cell, index) => {
+            // Find the corresponding main column for this indicator
+            let correspondingColumn;
+            if (index < 3) { // RB, RBH, BL indicators
+                correspondingColumn = index + 6;
+            } else { // Level indicators
+                correspondingColumn = index + 6;
+            }
+            
+            const shouldHide = !selectedColumns.includes(correspondingColumn);
+            cell.classList.toggle('hide-print', shouldHide);
+        });
+
+        // Handle data rows
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            cells.forEach((cell, index) => {
+                if (index === cells.length - 1) {
+                    cell.classList.add('hide-print'); // Hide ACTION column
+                } else {
+                    cell.classList.toggle('hide-print', !selectedColumns.includes(index));
+                }
+            });
+        });
+
+        // Add print-specific styles
+        const style = document.createElement('style');
+        style.textContent = `
+            @media print {
+                .hide-print {
+                    display: none !important;
+                }
+                .table {
+                    width: 100% !important;
+                    table-layout: fixed !important;
+                    border-collapse: collapse !important;
+                }
+                .table th:not(.hide-print),
+                .table td:not(.hide-print) {
+                    display: table-cell !important;
+                    width: auto !important;
+                    padding: 8px !important;
+                    text-align: center !important;
+                    border: 1px solid #000 !important;
+                }
+                thead th {
+                    background-color: #f8f9fa !important;
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                }
+                thead tr:first-child th:not(.hide-print) {
+                    border-bottom: 2px solid #000 !important;
+                }
+                thead tr:last-child th:not(.hide-print) {
+                    border-bottom: 2px solid #000 !important;
+                }
+                tbody td:not(.hide-print) {
+                    border: 1px solid #000 !important;
+                }
+                .table th.text-center:not(.hide-print),
+                .table td.text-center:not(.hide-print) {
+                    text-align: center !important;
+                }
+                /* Ensure proper spacing for special columns */
+                th[colspan]:not(.hide-print) {
+                    text-align: center !important;
+                }
+                /* Fix alignment for number indicators */
+                thead tr:nth-child(2) th:not(.hide-print) {
+                    text-align: center !important;
+                    vertical-align: middle !important;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Print
+        window.print();
+
+        // Cleanup
+        document.head.removeChild(style);
+        document.querySelectorAll('.hide-print').forEach(el => {
+            el.classList.remove('hide-print');
+            if (el.hasAttribute('colspan')) {
+                el.setAttribute('colspan', '3');
+            }
+        });
+    }
+
+    // Make functions available globally
+    window.handlePrint = handlePrint;
+    window.handlePrintFromModal = handlePrintFromModal;
+
+    // Add new functions for barangay functionality
+    window.showBarangayRecords = function(barangay) {
+        currentBarangay = barangay;
+        document.getElementById('barangayRecordsSection').style.display = 'block';
+        document.getElementById('selectedBarangayTitle').textContent = barangay + ' Records';
+        document.getElementById('barangaySummaryCard').style.display = 'block'; // Show the summary card
+        
+        // Fetch records for the selected barangay
+        fetch(`/get_barangay_records/${encodeURIComponent(barangay)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    alert('Error fetching records: ' + data.error);
+                    return;
+                }
+                
+                // Update summary counts
+                const totalVoters = data.records.length;
+                const riceCount = data.records.filter(r => r.RICE_BENEFICIARY_1 === '1').length;
+                const leaderCount = data.records.filter(r => r.BARANGAY_LEADER_3 === '1').length;
+                const bhwCount = data.records.filter(r => r.BHW_4 === '1').length;
+
+                // Update the summary card
+                document.getElementById('totalVoters').textContent = totalVoters;
+                document.getElementById('riceCount').textContent = riceCount;
+                document.getElementById('leaderCount').textContent = leaderCount;
+                document.getElementById('bhwCount').textContent = bhwCount;
+
+                // Existing table population code...
+                const tbody = document.getElementById('barangayRecordsBody');
+                tbody.innerHTML = '';
+                
+                data.records.forEach((record, index) => {
+                    const row = document.createElement('tr');
+                    // Format the birthdate
+                    let birthdate = '';
+                    if (record.BIRTHDATE) {
+                        try {
+                            // Handle both date string formats
+                            const date = record.BIRTHDATE.includes('T') 
+                                ? new Date(record.BIRTHDATE)
+                                : new Date(record.BIRTHDATE.replace(/-/g, '/'));
+                            birthdate = date.toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit'
+                            });
+                        } catch (e) {
+                            birthdate = record.BIRTHDATE;
+                        }
+                    }
+                    
+                    row.innerHTML = `
+                        <td class="text-center">${index + 1}</td>
+                        <td>${record.VOTERS_NAME || ''}</td>
+                        <td class="text-center">${record.PRECINCT_NO || ''}</td>
+                        <td>${record.BARANGAY || ''}</td>
+                        <td>${record.SITIO || ''}</td>
+                        <td class="text-center">${record.RICE_BENEFICIARY_1 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.RICE_BENEFICIARY_HEAD_2 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.BARANGAY_LEADER_3 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.BHW_4 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.TANOD_5 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.LEVEL_1 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.LEVEL_2 === '1' ? '✓' : ''}</td>
+                        <td class="text-center">${record.LEVEL_3 === '1' ? '✓' : ''}</td>
+                        <td>${record.REMARKS || ''}</td>
+                        <td>${record.RB_FAMILY_RELATION || ''}</td>
+                        <td>${record.RBH_NAME || ''}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <span>${record.BL_NAME || ''}</span>
+                                ${record.PHOTO ? `
+                                    <div class="ms-2">
+                                        <img src="/${record.PHOTO}" 
+                                             alt="Voter Photo" 
+                                             class="voter-photo-thumbnail"
+                                             onclick="showPhotoPreview('/${record.PHOTO}', '${record.VOTERS_NAME}')"
+                                             style="cursor: pointer; width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </td>
+                        <td>${record.BHW_NAME || ''}</td>
+                        <td>${record.TANOD_NAME || ''}</td>
+                        <td>${record.REMARKS_2 || ''}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-primary" onclick='showEditModal(${JSON.stringify(record)})'>
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </td>
+                    `;
+                    
+                    // Apply background color if color_highlight exists
+                    if (record.COLOR_HIGHLIGHT) {
+                        row.style.backgroundColor = record.COLOR_HIGHLIGHT;
+                    }
+                    
+                    tbody.appendChild(row);
+                });
+                
+                // Apply current filter after refreshing the table
+                filterTable();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error fetching records. Please try again.');
+            });
+    }
+
+    window.hideBarangayRecords = function() {
+        currentBarangay = '';
+        document.getElementById('barangayDropdown').value = '';
+        document.getElementById('barangayRecordsSection').style.display = 'none';
+        document.getElementById('barangaySummaryCard').style.display = 'none'; // Hide the summary card
+    }
+
+    window.showAddRecordModal = function() {
+        const modal = document.getElementById('addRecordModal');
+        const barangayInput = modal.querySelector('#barangay');
+        barangayInput.value = currentBarangay;
+        barangayInput.readOnly = true;
+        new bootstrap.Modal(modal).show();
+    }
+
+    window.showPrintModal = function(barangay) {
+        const modal = document.getElementById('printSelectionModal');
+        // Store selected barangay for printing
+        modal.dataset.barangay = barangay;
+        new bootstrap.Modal(modal).show();
+    }
+
+    // Modify handlePrint to filter by barangay and hide action column
+    window.handlePrint = function() {
+        const modal = document.getElementById('printSelectionModal');
+        const selectedBarangay = modal.dataset.barangay;
+        
+        // Hide action column before printing
+        const actionCells = document.querySelectorAll('.table th:last-child, .table td:last-child');
+        actionCells.forEach(cell => cell.classList.add('hide-print'));
+        
+        // Filter rows by barangay before printing
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            const rowBarangay = row.cells[3].textContent.trim();
+            if (rowBarangay !== selectedBarangay) {
+                row.classList.add('hide-print');
+            }
+        });
+
+        const selectedColumns = Array.from(document.querySelectorAll('.print-column:checked')).map(cb => parseInt(cb.value));
+        
+        // Rest of the existing print logic...
+        // [Keep the existing column visibility logic]
+
+        // Print
+        window.print();
+        
+        // Restore original state including action column and barangay filter
+        document.querySelectorAll('.hide-print').forEach(el => el.classList.remove('hide-print'));
+        document.querySelectorAll('.level-header').forEach(el => {
+            el.classList.remove('level-header', 'all-hidden');
+            if (el.hasAttribute('colspan')) {
+                el.setAttribute('colspan', '3');
+            }
+        });
+    }
+
+    // Add this to your existing JavaScript
+    window.showEditModal = function(recordData) {
+        const modal = document.getElementById('editRecordModal');
+        const form = document.getElementById('editRecordForm');
+        
+        // Set form action
+        form.action = `/edit_record/${recordData.NO}`;
+        
+        // Format birthdate for the input field (YYYY-MM-DD format required by date input)
+        let birthdate = '';
+        if (recordData.BIRTHDATE) {
+            try {
+                // Handle both date string formats
+                const date = recordData.BIRTHDATE.includes('T') 
+                    ? new Date(recordData.BIRTHDATE)
+                    : new Date(recordData.BIRTHDATE.replace(/-/g, '/'));
+                birthdate = date.toISOString().split('T')[0];
+            } catch (e) {
+                birthdate = recordData.BIRTHDATE;
+            }
+        }
+        
+        // Set form values
+        document.getElementById('edit_record_id').value = recordData.NO;
+        document.getElementById('edit_voters_name').value = recordData.VOTERS_NAME || '';
+        document.getElementById('edit_birthdate').value = birthdate;
+        document.getElementById('edit_precinct_no').value = recordData.PRECINCT_NO || '';
+        document.getElementById('edit_barangay').value = recordData.BARANGAY || '';
+        document.getElementById('edit_sitio').value = recordData.SITIO || '';
+        document.getElementById('edit_remarks').value = recordData.REMARKS || '';
+        document.getElementById('edit_rbh_name').value = recordData.RBH_NAME || '';
+        document.getElementById('edit_bl_name').value = recordData.BL_NAME || '';
+        document.getElementById('edit_bhw_name').value = recordData.BHW_NAME || '';
+        document.getElementById('edit_tanod_name').value = recordData.TANOD_NAME || '';
+        document.getElementById('edit_color_highlight').value = recordData.COLOR_HIGHLIGHT || '';
+        document.getElementById('edit_rb_family_relation').value = recordData.RB_FAMILY_RELATION || '';
+        document.getElementById('edit_remarks_2').value = recordData.REMARKS_2 || '';  // Make sure this line exists
+        
+        // Set checkboxes
+        document.getElementById('edit_rice_beneficiary').checked = recordData.RICE_BENEFICIARY_1 === '1';
+        document.getElementById('edit_rice_beneficiary_head').checked = recordData.RICE_BENEFICIARY_HEAD_2 === '1';
+        document.getElementById('edit_barangay_leader').checked = recordData.BARANGAY_LEADER_3 === '1';
+        document.getElementById('edit_bhw').checked = recordData.BHW_4 === '1';
+        document.getElementById('edit_tanod').checked = recordData.TANOD_5 === '1';
+        document.getElementById('edit_level_1').checked = recordData.LEVEL_1 === '1';
+        document.getElementById('edit_level_2').checked = recordData.LEVEL_2 === '1';
+        document.getElementById('edit_level_3').checked = recordData.LEVEL_3 === '1';
+        
+        // Show/hide photo upload section based on barangay leader status
+        const editPhotoUploadSection = document.getElementById('editPhotoUploadSection');
+        editPhotoUploadSection.style.display = recordData.BARANGAY_LEADER_3 === '1' ? 'block' : 'none';
+        
+        // If there's an existing photo, show it
+        if (recordData.PHOTO) {
+            const editPreviewImage = document.getElementById('editPreviewImage');
+            editPreviewImage.src = recordData.PHOTO;
+            editPhotoUploadSection.style.display = 'block';
+        }
+        
+        // Show modal
+        new bootstrap.Modal(modal).show();
+    }
+
+    // Add form submission handler for edit form
+    document.getElementById('editRecordForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        
+        // Only include photo if barangay leader is checked
+        const editBarangayLeaderCheckbox = document.getElementById('edit_barangay_leader');
+        if (!editBarangayLeaderCheckbox.checked) {
+            formData.delete('photo');
+        }
+        
+        fetch(this.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.text();
+        })
+        .then(data => {
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editRecordModal'));
+            modal.hide();
+            
+            // Refresh the current barangay records
+            if (currentBarangay) {
+                showBarangayRecords(currentBarangay);
+            }
+            
+            // Show success message
+            const successMessage = document.createElement('div');
+            successMessage.style.position = 'fixed';
+            successMessage.style.top = '20px';
+            successMessage.style.left = '50%';
+            successMessage.style.transform = 'translateX(-50%)';
+            successMessage.style.backgroundColor = '#4CAF50';
+            successMessage.style.color = 'white';
+            successMessage.style.padding = '15px 25px';
+            successMessage.style.borderRadius = '8px';
+            successMessage.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
+            successMessage.style.zIndex = '9999';
+            successMessage.style.fontFamily = "'Poppins', sans-serif";
+            successMessage.textContent = '✅ Record updated successfully!';
+            
+            document.body.appendChild(successMessage);
+            
+            setTimeout(() => {
+                successMessage.style.opacity = '0';
+                successMessage.style.transition = 'opacity 0.5s ease';
+                setTimeout(() => {
+                    document.body.removeChild(successMessage);
+                }, 500);
+            }, 3000);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating record. Please try again.');
+        });
+    });
+
+    // Add photo upload functionality
+    const barangayLeaderCheckbox = document.getElementById('barangay_leader');
+    const photoUploadSection = document.getElementById('photoUploadSection');
+    const photoInput = document.getElementById('photo');
+    const photoPreview = document.getElementById('photoPreview');
+    const previewImage = document.getElementById('previewImage');
+
+    const editBarangayLeaderCheckbox = document.getElementById('edit_barangay_leader');
+    const editPhotoUploadSection = document.getElementById('editPhotoUploadSection');
+    const editPhotoInput = document.getElementById('edit_photo');
+    const editPhotoPreview = document.getElementById('editPhotoPreview');
+    const editPreviewImage = document.getElementById('editPreviewImage');
+
+    // Function to handle photo preview
+    function handlePhotoPreview(input, preview, previewImage) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                preview.style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Add event listeners for photo upload
+    photoInput.addEventListener('change', function() {
+        handlePhotoPreview(this, photoPreview, previewImage);
+    });
+
+    editPhotoInput.addEventListener('change', function() {
+        handlePhotoPreview(this, editPhotoPreview, editPreviewImage);
+    });
+
+    // Toggle photo upload section based on barangay leader checkbox
+    barangayLeaderCheckbox.addEventListener('change', function() {
+        photoUploadSection.style.display = this.checked ? 'block' : 'none';
+        if (!this.checked) {
+            photoInput.value = '';
+            photoPreview.style.display = 'none';
+        }
+    });
+
+    editBarangayLeaderCheckbox.addEventListener('change', function() {
+        editPhotoUploadSection.style.display = this.checked ? 'block' : 'none';
+        if (!this.checked) {
+            editPhotoInput.value = '';
+            editPhotoPreview.style.display = 'none';
+        }
+    });
+
+    // Add this function to handle photo preview
+    window.showPhotoPreview = function(photoPath, voterName) {
+        const modal = document.getElementById('photoPreviewModal');
+        const previewImage = document.getElementById('previewPhoto');
+        const modalTitle = document.getElementById('photoPreviewModalLabel');
+        
+        previewImage.src = photoPath;
+        modalTitle.textContent = `Photo Preview - ${voterName}`;
+        
+        new bootstrap.Modal(modal).show();
+    }
+
+    // Function to verify barangay access
+    window.verifyBarangayAccess = function(barangay) {
+        selectedBarangay = barangay;
+        document.getElementById('selectedBarangayName').textContent = barangay;
+        document.getElementById('accessPassword').value = '';
+        const passwordInput = document.getElementById('accessPassword');
+        passwordInput.classList.remove('is-invalid');
+        document.getElementById('passwordError').style.display = 'none';
+        passwordVerificationModal.show();
+    };
+
+    // Function to verify password
+    window.verifyPassword = function() {
+        const password = document.getElementById('accessPassword').value;
+        const username = '{{ session.username }}';  // Get current user's username from session
+
+        // Make API call to verify password
+        fetch('/verify_password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                passwordVerificationModal.hide();
+                showBarangayRecords(selectedBarangay);
+            } else {
+                const passwordInput = document.getElementById('accessPassword');
+                passwordInput.classList.add('is-invalid');
+                document.getElementById('passwordError').style.display = 'block';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while verifying access. Please try again.');
+        });
+    };
+
+    // Add event listener for Enter key in password input
+    const passwordInput = document.getElementById('accessPassword');
+    if (passwordInput) {
+        passwordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                verifyPassword();
+            }
+        });
+    }
+
+    // Add event listener for barangay dropdown
+    const barangayDropdown = document.getElementById('barangayDropdown');
+    barangayDropdown.addEventListener('change', function() {
+        const selectedBarangay = this.value;
+        if (selectedBarangay) {
+            showBarangayRecords(selectedBarangay);
+        }
+    });
+
+    // Update hideBarangayRecords function
+    window.hideBarangayRecords = function() {
+        currentBarangay = '';
+        document.getElementById('barangayDropdown').value = '';
+        document.getElementById('barangayRecordsSection').style.display = 'none';
+        document.getElementById('barangaySummaryCard').style.display = 'none'; // Hide the summary card
+    }
+});
+
+// Add this to your existing JavaScript code
+function handleRbFamilyRelationChange(selectElement, inputId) {
+    const customInput = document.getElementById(inputId);
+    if (selectElement.value === 'OTHERS') {
+        selectElement.style.display = 'none';
+        customInput.style.display = 'block';
+        customInput.value = '';
+        customInput.focus();
+    } else {
+        customInput.value = selectElement.value;
+    }
+}
+
+// Modify the showEditModal function to handle the RB Family Relation dropdown
+window.showEditModal = function(recordData) {
+    // ... existing showEditModal code ...
+    
+    // Handle RB Family Relation
+    const rbRelation = recordData.RB_FAMILY_RELATION || '';
+    const rbSelect = document.getElementById('edit_rb_family_relation_select');
+    const rbInput = document.getElementById('edit_rb_family_relation');
+    
+    // Check if the value matches any of the predefined options
+    const predefinedOptions = ['UNIT HEAD', 'HUSBAND', 'DEPENDENT', 'SOLO'];
+    if (predefinedOptions.includes(rbRelation)) {
+        rbSelect.value = rbRelation;
+        rbInput.style.display = 'none';
+        rbSelect.style.display = 'block';
+    } else if (rbRelation) {
+        rbSelect.value = 'OTHERS';
+        rbInput.value = rbRelation;
+        rbInput.style.display = 'block';
+        rbSelect.style.display = 'none';
+    } else {
+        rbSelect.value = '';
+        rbInput.style.display = 'none';
+        rbSelect.style.display = 'block';
+    }
+    
+    // ... rest of showEditModal code ...
+}
+
+// Add event listener to handle back button for custom input
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Backspace') {
+        const addInput = document.getElementById('rb_family_relation');
+        const addSelect = document.getElementById('rb_family_relation_select');
+        const editInput = document.getElementById('edit_rb_family_relation');
+        const editSelect = document.getElementById('edit_rb_family_relation_select');
+        
+        if ((addInput === document.activeElement && addInput.value === '') ||
+            (editInput === document.activeElement && editInput.value === '')) {
+            addInput.style.display = 'none';
+            addSelect.style.display = 'block';
+            addSelect.value = '';
+            editInput.style.display = 'none';
+            editSelect.style.display = 'block';
+            editSelect.value = '';
+        }
+    }
+});
+
+// Add these new functions
+function showLockManagementModal() {
+    const modal = new bootstrap.Modal(document.getElementById('lockManagementModal'));
+    loadLockedBarangays();
+    modal.show();
+}
+
+function loadLockedBarangays() {
+    fetch('/get_locked_barangays')
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('lockManagementTableBody');
+            tbody.innerHTML = '';
+            
+            // Get all barangays from dropdown
+            const barangays = Array.from(document.getElementById('barangayDropdown').options)
+                .filter(opt => opt.value)
+                .map(opt => opt.value);
+            
+            barangays.forEach(barangay => {
+                const lockedBarangay = data.locked_barangays.find(lb => lb.barangay_name === barangay);
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${barangay}</td>
+                    <td>
+                        <span class="badge ${lockedBarangay ? 'bg-danger' : 'bg-success'}">
+                            ${lockedBarangay ? 'Locked' : 'Unlocked'}
+                        </span>
+                    </td>
+                    <td>${lockedBarangay ? lockedBarangay.locked_by_username : '-'}</td>
+                    <td>${lockedBarangay ? new Date(lockedBarangay.locked_at).toLocaleString() : '-'}</td>
+                    <td>
+                        <button class="btn btn-sm ${lockedBarangay ? 'btn-success' : 'btn-danger'}"
+                                onclick="toggleBarangayLock('${barangay}', '${lockedBarangay ? 'unlock' : 'lock'}')">
+                            <i class="fas fa-${lockedBarangay ? 'unlock' : 'lock'}"></i>
+                            ${lockedBarangay ? 'Unlock' : 'Lock'}
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            // Update dropdown options
+            updateBarangayDropdown(data.locked_barangays);
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+function toggleBarangayLock(barangay, action) {
+    fetch('/toggle_barangay_lock', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            barangay: barangay,
+            action: action
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            loadLockedBarangays();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function updateBarangayDropdown(lockedBarangays) {
+    const dropdown = document.getElementById('barangayDropdown');
+    Array.from(dropdown.options).forEach(option => {
+        if (option.value) {
+            const isLocked = lockedBarangays.some(lb => lb.barangay_name === option.value);
+            option.disabled = isLocked;
+            option.innerHTML = `${option.value} ${isLocked ? '<i class="fas fa-lock text-danger"></i>' : ''}`;
+        }
+    });
+}
+
+// Add this to your document.ready function
+document.addEventListener('DOMContentLoaded', function() {
+    // ... existing code ...
+    
+    // Load locked barangays on page load
+    fetch('/get_locked_barangays')
+        .then(response => response.json())
+        .then(data => {
+            updateBarangayDropdown(data.locked_barangays);
+        })
+        .catch(error => console.error('Error:', error));
+});
+</script>
+{% endblock %} 

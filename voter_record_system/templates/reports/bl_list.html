@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                Barangay Leaders List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.reports_dashboard') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="hideVotersCheckbox">
+                    <label class="form-check-label" for="hideVotersCheckbox">
+                        Hide No. of Voters in Print
+                    </label>
+                </div>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print Summary
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grand Total Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4">
+            <a href="{{ url_for('reports.duplicate_leaders') }}" class="text-decoration-none">
+                <div class="card h-100 rounded-4 border-0 shadow bg-gradient-info text-white hover-card">
+                    <div class="card-body py-3">
+                        <div class="d-flex flex-column align-items-center">
+                            <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Unique Leaders</h6>
+                            <h3 class="card-title mb-0">{{ total_unique_leaders }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('reports.leader_list') }}" class="text-decoration-none">
+                <div class="card h-100 rounded-4 border-0 shadow bg-gradient-primary text-white hover-card">
+                    <div class="card-body py-3">
+                        <div class="d-flex flex-column align-items-center">
+                            <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Leaders</h6>
+                            <h3 class="card-title mb-0">{{ total_all_leaders }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('reports.voters_list') }}" class="text-decoration-none">
+                <div class="card h-100 rounded-4 border-0 shadow bg-gradient-success text-white hover-card">
+                    <div class="card-body py-3">
+                        <div class="d-flex flex-column align-items-center">
+                            <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Voters</h6>
+                            <h3 class="card-title mb-0">{{ total_all_voters }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Barangay Cards Grid -->
+    <div class="row g-4">
+        {% for barangay in barangay_data.keys() %}
+        <div class="col-md-3">
+            <div class="card h-100 rounded-4 border-0 shadow hover-card">
+                <a href="{{ url_for('reports.bl_list_barangay', barangay=barangay) }}" class="text-decoration-none">
+                    <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+                        <h5 class="card-title mb-3 text-center" style="font-family: 'Poppins', sans-serif; color: #333;">
+                            {{ barangay }}
+                        </h5>
+                        <div class="d-flex flex-column align-items-center gap-2">
+                            <span class="badge bg-primary rounded-pill">
+                                Leaders: {{ barangay_data[barangay].total_leaders }}
+                            </span>
+                            <span class="badge bg-success rounded-pill">
+                                Voters: {{ barangay_data[barangay].total_voters }}
+                            </span>
+                            <span class="badge bg-info rounded-pill">
+                                {{ barangay_data[barangay].percentage }}%
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Replace the print-only table section with this -->
+    <div class="print-only" style="display: none;">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 8%;">NO.</th>
+                    <th class="text-center" style="width: 42%;">BARANGAY</th>
+                    <th class="text-center" style="width: 25%;">NO. OF LEADERS</th>
+                    <th class="text-center voters-column" style="width: 25%;">NO. OF VOTERS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for barangay in barangay_data.keys() %}
+                <tr>
+                    <td class="text-center align-middle">{{ loop.index }}</td>
+                    <td class="align-middle" style="padding-left: 20px;">{{ barangay }}</td>
+                    <td class="text-center align-middle">
+                        {{ barangay_data[barangay].total_unique_leaders }}/{{ barangay_data[barangay].total_leaders }}
+                    </td>
+                    <td class="text-center voters-column align-middle">{{ barangay_data[barangay].total_voters }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="table-secondary fw-bold">
+                    <td colspan="2" class="text-end pe-4">TOTAL:</td>
+                    <td class="text-center">{{ total_unique_leaders }}/{{ total_all_leaders }}</td>
+                    <td class="text-center voters-column">{{ total_all_voters }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    /* Import Poppins font */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    /* Container Styling */
+    .container-fluid {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 2rem !important;
+    }
+
+    /* Modern Card Styling */
+    .card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        border: none;
+        background: #ffffff;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Title Card Styling */
+    .card-title {
+        color: #ffffff;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Gradient Background Cards */
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #2ec4b6, #21897e);
+    }
+
+    .bg-gradient-info {
+        background: linear-gradient(45deg, #36b9cc, #2a96a5);
+    }
+
+    /* Badge Styling */
+    .badge {
+        padding: 8px 16px;
+        border-radius: 30px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        letter-spacing: 0.3px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .badge.bg-primary { background-color: #4361ee !important; }
+    .badge.bg-success { background-color: #2ec4b6 !important; }
+    .badge.bg-info { background-color: #3a86ff !important; }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(45deg, #3a86ff, #4361ee);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(74, 97, 238, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid #4361ee;
+        color: #4361ee;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4361ee;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Hover Card Effect */
+    .hover-card {
+        transition: all 0.3s ease;
+    }
+    
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Form Control Styling */
+    .form-check-input {
+        border-radius: 6px;
+        border: 2px solid #4361ee;
+    }
+
+    .form-check-input:checked {
+        background-color: #4361ee;
+        border-color: #4361ee;
+    }
+
+    /* Print Table Styling */
+    .print-only table {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .print-only table th {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white !important;
+        font-weight: 600;
+        text-transform: uppercase;
+        padding: 15px !important;
+    }
+
+    /* Animation Effects */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #4361ee;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #3a86ff;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .badge {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+
+        .btn {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+    }
+
+    /* Print Styles */
+    @media print {
+        @page {
+            size: portrait;
+            margin: 15mm;
+        }
+        
+        .no-print, .row.g-4, .card.mt-4 {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+        
+        .print-only table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin-top: 20px !important;
+            font-size: 12px !important;
+            color: black !important;
+            font-family: Arial, sans-serif !important;
+            background-color: white !important;
+        }
+
+        .print-only table th,
+        .print-only table td {
+            border: 1px solid black !important;
+            padding: 6px !important;
+            vertical-align: middle !important;
+            color: black !important;
+            background-color: white !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        .print-only table th {
+            background-color: white !important;
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+            color: black !important;
+        }
+
+        .print-only table tr {
+            height: 25px !important;
+            background-color: white !important;
+        }
+
+        .print-only table td:nth-child(2) {
+            font-weight: normal !important;
+            text-align: left !important;
+        }
+
+        .print-only table tr.table-secondary {
+            background-color: white !important;
+        }
+
+        .print-only table tr.table-secondary td {
+            font-weight: bold !important;
+            background-color: white !important;
+        }
+
+        /* Date and time */
+        .container-fluid::after {
+            content: "Printed on: " attr(data-print-date);
+            display: block !important;
+            text-align: right !important;
+            font-size: 10px !important;
+            margin-top: 15px !important;
+            color: black !important;
+            font-family: Arial, sans-serif !important;
+            background-color: white !important;
+        }
+
+        /* Hide gradients and fancy styling */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+            background: white !important;
+        }
+
+        body {
+            background-color: white !important;
+        }
+        
+        .container-fluid {
+            background: white !important;
+        }
+        
+        .voters-column.hidden {
+            display: none !important;
+        }
+        
+        /* Adjust colspan when voters column is hidden */
+        .voters-column.hidden + .voters-column.hidden {
+            display: none !important;
+        }
+
+        /* Show the original title card in print */
+        .card.rounded-4.border-0.shadow.mb-4 {
+            display: block !important;
+            box-shadow: none !important;
+            margin: 0 0 20px 0 !important;
+            background-color: white !important;
+        }
+
+        .card-body {
+            padding: 0 !important;
+            background-color: white !important;
+        }
+
+        .card-title {
+            color: black !important;
+            font-size: 16px !important;
+            background-color: white !important;
+        }
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+        container.setAttribute('data-print-date', dateStr);
+    });
+
+    // Handle checkbox for hiding voters
+    document.getElementById('hideVotersCheckbox').addEventListener('change', function() {
+        const votersColumns = document.querySelectorAll('.voters-column');
+        const totalRow = document.querySelector('.table-secondary.fw-bold td[colspan="2"]');
+        
+        votersColumns.forEach(column => {
+            if (this.checked) {
+                column.classList.add('hidden');
+                if (totalRow) {
+                    totalRow.setAttribute('colspan', '1');
+                    totalRow.classList.add('voters-hidden');
+                }
+            } else {
+                column.classList.remove('hidden');
+                if (totalRow) {
+                    totalRow.setAttribute('colspan', '2');
+                    totalRow.classList.remove('voters-hidden');
+                }
+            }
+        });
+    });
+</script>
+{% endblock %} 

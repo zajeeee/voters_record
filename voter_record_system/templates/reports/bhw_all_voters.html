@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                All Barangay Health Workers Voters List
+                {% if formatted_date %}
+                <div class="small text-muted mt-1" style="font-size: 0.85rem;">As of {{ formatted_date }}</div>
+                {% endif %}
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.bhw_list') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to BHW List
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <!-- Date selector -->
+                <div class="input-group" style="width: auto;">
+                    <label for="reportDate" class="input-group-text">Date:</label>
+                    <input type="date" id="reportDate" class="form-control" style="width: 150px;" value="{{ selected_date if selected_date else today_date }}">
+                </div>
+                <!-- Barangay selector -->
+                <div class="input-group" style="width: auto;">
+                    <label for="barangaySelect" class="input-group-text">Barangay:</label>
+                    <select id="barangaySelect" class="form-select" style="width: 200px;">
+                        <option value="">All Barangays</option>
+                        {% for barangay in barangays %}
+                        <option value="{{ barangay }}" {% if selected_barangay == barangay %}selected{% endif %}>{{ barangay }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn-outline-primary" onclick="applyFilters()">
+                    <i class="fas fa-filter me-1"></i>Apply Filters
+                </button>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print List
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4 offset-md-4">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-primary text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total BHW Voters</h6>
+                        <h3 class="card-title mb-0">{{ total_voters }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voters List Table -->
+    <div class="card rounded-4 border-0 shadow">
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th class="text-center">NO.</th>
+                            <th>VOTER'S NAME</th>
+                            <th>BARANGAY</th>
+                            <th>BHW NAME</th>
+                            <th class="text-center">PRECINCT NO.</th>
+                            <th>SITIO</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voter in voters %}
+                        <tr>
+                            <td class="text-center">{{ voter.NO }}</td>
+                            <td>{{ voter.VOTERS_NAME }}</td>
+                            <td>{{ voter.BARANGAY }}</td>
+                            <td>{{ voter.BHW_NAME }}</td>
+                            <td class="text-center">{{ voter.PRECINCT_NO }}</td>
+                            <td>{{ voter.SITIO }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function applyFilters() {
+        const dateInput = document.getElementById('reportDate');
+        const barangaySelect = document.getElementById('barangaySelect');
+        const selectedDate = dateInput.value;
+        const selectedBarangay = barangaySelect.value;
+        
+        let url = `{{ url_for('reports.bhw_all_voters') }}?`;
+        if (selectedDate) {
+            url += `date=${selectedDate}`;
+        }
+        if (selectedBarangay) {
+            url += `${selectedDate ? '&' : ''}barangay=${selectedBarangay}`;
+        }
+        window.location.href = url;
+    }
+</script>
+
+<style>
+    /* Import Poppins font */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    /* Container Styling */
+    .container-fluid {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 2rem !important;
+    }
+
+    /* Modern Card Styling */
+    .card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        border: none;
+        background: #ffffff;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        animation: fadeIn 0.5s ease-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Gradient Background Cards */
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff) !important;
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #2ec4b6, #21897e) !important;
+    }
+
+    /* Title Card Styling */
+    .card-title {
+        color: #333;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .bg-gradient-primary .card-title,
+    .bg-gradient-success .card-title,
+    .bg-gradient-primary .card-subtitle,
+    .bg-gradient-success .card-subtitle {
+        color: white !important;
+    }
+
+    /* Table Styling */
+    .table {
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .table th {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 0.9rem;
+    }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(45deg, #3a86ff, #4361ee);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(74, 97, 238, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid #4361ee;
+        color: #4361ee;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4361ee;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Animation Effects */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Print Styles */
+    @media print {
+        @page {
+            size: portrait;
+            margin: 10mm;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+
+        .container-fluid {
+            padding: 0 !important;
+            background: none !important;
+        }
+        
+        .card {
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            background: none !important;
+        }
+
+        .card-body {
+            padding: 0 !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin: 0 !important;
+        }
+
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            color: black !important;
+            background: none !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        .table th {
+            background-color: white !important;
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+        }
+
+        .table-responsive {
+            overflow: visible !important;
+        }
+
+        /* Remove all animations and transitions */
+        * {
+            animation: none !important;
+            transition: none !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Simple header for print */
+        .container-fluid::before {
+            content: "BARANGAY HEALTH WORKERS VOTERS LIST";
+            display: block !important;
+            text-align: center !important;
+            font-size: 14px !important;
+            font-weight: bold !important;
+            margin-bottom: 10px !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        /* Simple date display */
+        .container-fluid::after {
+            content: "As of: " attr(data-print-date);
+            display: block !important;
+            text-align: right !important;
+            font-size: 10px !important;
+            margin-top: 10px !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        /* Center align specific columns */
+        .table td:first-child, 
+        .table th:first-child,
+        .table td:nth-child(5), 
+        .table th:nth-child(5) {
+            text-align: center !important;
+        }
+
+        /* Ensure table fits on page */
+        .table {
+            font-size: 10px !important;
+            page-break-inside: auto !important;
+        }
+
+        tr {
+            page-break-inside: avoid !important;
+            page-break-after: auto !important;
+        }
+
+        thead {
+            display: table-header-group !important;
+        }
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+        container.setAttribute('data-print-date', dateStr);
+    });
+</script>
+{% endblock %} 

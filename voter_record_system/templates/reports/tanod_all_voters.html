@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                All Tanod Voters List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.tanod_list') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Tanod List
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <select class="form-select" id="barangayFilter" style="max-width: 200px;">
+                    <option value="">All Barangays</option>
+                    {% for barangay in barangays %}
+                    <option value="{{ barangay }}" {% if selected_barangay == barangay %}selected{% endif %}>{{ barangay }}</option>
+                    {% endfor %}
+                </select>
+                <input type="date" class="form-control" id="dateFilter" value="{{ selected_date or '' }}" style="max-width: 200px;">
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print List
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4 offset-md-2">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-primary text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Tanod</h6>
+                        <h3 class="card-title mb-0">{{ total_tanod }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-success text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Voters</h6>
+                        <h3 class="card-title mb-0">{{ total_voters }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Date Display -->
+    <div class="text-center mb-4">
+        <h5 class="fw-bold" style="font-family: 'Poppins', sans-serif; color: #333;">
+            AS OF {{ formatted_date }}
+        </h5>
+    </div>
+
+    <!-- Voters List Table -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 5%">NO.</th>
+                    <th style="width: 20%">VOTER NAME</th>
+                    <th style="width: 20%">BARANGAY</th>
+                    <th style="width: 25%">TANOD NAME</th>
+                    <th class="text-center" style="width: 10%">PRECINCT NO.</th>
+                    <th style="width: 15%">SITIO</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for voter in voter_list %}
+                <tr>
+                    <td class="text-center">{{ voter.NO }}</td>
+                    <td>{{ voter.VOTERS_NAME }}</td>
+                    <td>{{ voter.BARANGAY }}</td>
+                    <td>{{ voter.TANOD_NAME }}</td>
+                    <td class="text-center">{{ voter.PRECINCT_NO }}</td>
+                    <td>{{ voter.SITIO }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Print-only table -->
+    <div class="print-only" style="display: none;">
+        <h4 class="text-center mb-1">ALL TANOD VOTERS LIST</h4>
+        <p class="text-center mb-4">AS OF {{ formatted_date }}</p>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th class="text-center">NO.</th>
+                    <th>VOTER NAME</th>
+                    <th>BARANGAY</th>
+                    <th>TANOD NAME</th>
+                    <th class="text-center">PRECINCT NO.</th>
+                    <th>SITIO</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for voter in voter_list %}
+                <tr>
+                    <td class="text-center">{{ voter.NO }}</td>
+                    <td>{{ voter.VOTERS_NAME }}</td>
+                    <td>{{ voter.BARANGAY }}</td>
+                    <td>{{ voter.TANOD_NAME }}</td>
+                    <td class="text-center">{{ voter.PRECINCT_NO }}</td>
+                    <td>{{ voter.SITIO }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="table-secondary fw-bold">
+                    <td colspan="5" class="text-end">TOTAL VOTERS:</td>
+                    <td class="text-center">{{ total_voters }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="text-end mt-3">
+            <small>Printed on: {{ '{:%B %d, %Y %I:%M %p}'.format(now()) }}</small>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Import Poppins font */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    /* Container Styling */
+    .container-fluid {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 2rem !important;
+    }
+
+    /* Modern Card Styling */
+    .card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        border: none;
+        background: #ffffff;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        animation: fadeIn 0.5s ease-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Title Card Styling */
+    .card-title {
+        color: #ffffff;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Gradient Background Cards */
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #2ec4b6, #21897e);
+    }
+
+    /* Table Styling */
+    .table {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .table th {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white !important;
+        font-weight: 600;
+        text-transform: uppercase;
+        padding: 15px !important;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    /* Print Styles */
+    @media print {
+        @page {
+            size: landscape;
+            margin: 0.5in;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+        
+        /* Reset all fancy styling for print */
+        .container-fluid {
+            background: none !important;
+            padding: 0 !important;
+        }
+        
+        .table {
+            width: 100% !important;
+            margin: 0 !important;
+            border-collapse: collapse !important;
+            font-family: Arial, sans-serif !important;
+            box-shadow: none !important;
+        }
+
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+            color: black !important;
+            background: none !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        .table th {
+            font-weight: bold !important;
+            text-transform: uppercase !important;
+            background-color: #f8f9fa !important;
+        }
+
+        .table-secondary {
+            background-color: #f8f9fa !important;
+        }
+
+        /* Title styles */
+        h4 {
+            font-size: 16px !important;
+            font-weight: bold !important;
+            margin: 0 0 4px 0 !important;
+            font-family: Arial, sans-serif !important;
+            color: black !important;
+        }
+
+        p {
+            font-size: 14px !important;
+            margin: 0 0 12px 0 !important;
+            font-family: Arial, sans-serif !important;
+            color: black !important;
+        }
+
+        small {
+            font-size: 10px !important;
+            color: #666 !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        /* Remove gradients and shadows */
+        * {
+            box-shadow: none !important;
+            text-shadow: none !important;
+            background-image: none !important;
+        }
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+        container.setAttribute('data-print-date', dateStr);
+        
+        // Add date filter change handler
+        const dateFilter = document.getElementById('dateFilter');
+        const barangayFilter = document.getElementById('barangayFilter');
+        
+        if (dateFilter) {
+            dateFilter.addEventListener('change', function() {
+                updateFilters();
+            });
+        }
+        
+        if (barangayFilter) {
+            barangayFilter.addEventListener('change', function() {
+                updateFilters();
+            });
+        }
+        
+        function updateFilters() {
+            const date = dateFilter.value;
+            const barangay = barangayFilter.value;
+            let url = `{{ url_for('reports.tanod_all_voters') }}?`;
+            
+            if (date) {
+                url += `date=${date}`;
+            }
+            
+            if (barangay) {
+                url += `${date ? '&' : ''}barangay=${barangay}`;
+            }
+            
+            window.location.href = url;
+        }
+    });
+
+    function printVotersList() {
+        window.print();
+    }
+</script>
+{% endblock %} 

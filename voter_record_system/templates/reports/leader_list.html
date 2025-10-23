@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                {% if selected_barangay %}
+                    Leaders List - {{ selected_barangay }}
+                {% else %}
+                    Overall Leaders List
+                {% endif %}
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.bl_list') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Summary
+            </a>
+            <div class="d-flex gap-2 align-items-center">
+                <div class="dropdown me-2">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="barangayDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        {% if selected_barangay %}
+                            {{ selected_barangay }}
+                        {% else %}
+                            Select Barangay
+                        {% endif %}
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="barangayDropdown" style="max-height: 400px; overflow-y: auto;">
+                        <li><a class="dropdown-item {% if not selected_barangay %}active{% endif %}" href="{{ url_for('reports.leader_list') }}">All Barangays</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% for brgy in barangays %}
+                        <li><a class="dropdown-item {% if selected_barangay == brgy %}active{% endif %}" href="{{ url_for('reports.leader_list', barangay=brgy) }}">{{ brgy }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print List
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaders Table -->
+    <div class="card rounded-4 border-0 shadow">
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 5%;">NO.</th>
+                            <th style="width: 35%;">LEADER NAME</th>
+                            <th style="width: 15%;" class="text-center">NO. OF VOTERS</th>
+                            <th style="width: 45%;">BARANGAYS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leader in leaders %}
+                        <tr>
+                            <td class="text-center">{{ leader.NO }}</td>
+                            <td>{{ leader.LEADER }}</td>
+                            <td class="text-center">{{ leader.NO_OF_VOTERS }}</td>
+                            <td>{{ leader.BARANGAYS }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-secondary fw-bold">
+                            <td colspan="2" class="text-end">TOTAL:</td>
+                            <td class="text-center">{{ total_voters }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .btn, .card-title, .dropdown {
+            display: none !important;
+        }
+        
+        .card {
+            box-shadow: none !important;
+        }
+        
+        .table {
+            font-size: 12px !important;
+        }
+        
+        @page {
+            size: landscape;
+            margin: 15mm;
+        }
+
+        /* Show title for print */
+        .container-fluid::before {
+            content: "{% if selected_barangay %}LEADERS LIST - {{ selected_barangay }}{% else %}OVERALL LEADERS LIST{% endif %}";
+            display: block !important;
+            text-align: center !important;
+            font-size: 18px !important;
+            font-weight: bold !important;
+            margin-bottom: 20px !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+
+        /* Add date at the bottom */
+        .container-fluid::after {
+            content: "Printed on: " attr(data-print-date);
+            display: block !important;
+            text-align: right !important;
+            font-size: 12px !important;
+            margin-top: 20px !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+    }
+
+    .dropdown-menu {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .dropdown-item.active {
+        background-color: #007bff;
+        color: white;
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+        container.setAttribute('data-print-date', dateStr);
+    });
+</script>
+{% endblock %} 

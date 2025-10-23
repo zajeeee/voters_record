@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="text-center mb-4">
+        <h4 class="mb-1">DAILY OVERALL CONSOLIDATED REPORT</h4>
+        <h5 class="mb-3">As of {{ current_date }}</h5>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm">
+            <thead>
+                <tr class="text-center">
+                    <th rowspan="2" class="align-middle">NO.</th>
+                    <th rowspan="2" class="align-middle">BARANGAY</th>
+                    <th rowspan="2" class="align-middle">TRV</th>
+                    <th colspan="3" class="align-middle">TOTAL LISTED</th>
+                    <th colspan="3" class="align-middle">TOTAL LEADERS</th>
+                    <th rowspan="2" class="align-middle">%</th>
+                </tr>
+                <tr class="text-center">
+                    <th>BL</th>
+                    <th>BHW</th>
+                    <th>TANOD</th>
+                    <th>BL</th>
+                    <th>BHW</th>
+                    <th>TANOD</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in barangay_data %}
+                <tr class="text-center">
+                    <td>{{ loop.index }}</td>
+                    <td class="text-start">{{ data.name }}</td>
+                    <td>{{ data.trv }}</td>
+                    <td>{{ data.total_listed }}</td>
+                    <td>{{ data.total_listed_bhw }}</td>
+                    <td>{{ data.total_listed_tanod }}</td>
+                    <td>{{ data.total_leaders }}</td>
+                    <td>{{ data.total_bhw }}</td>
+                    <td>{{ data.total_tanod }}</td>
+                    <td>{{ data.percentage }}%</td>
+                </tr>
+                {% endfor %}
+                <tr class="text-center fw-bold">
+                    <td colspan="2">TOTAL</td>
+                    <td>{{ totals.trv }}</td>
+                    <td>{{ totals.total_listed }}</td>
+                    <td>{{ totals.total_listed_bhw }}</td>
+                    <td>{{ totals.total_listed_tanod }}</td>
+                    <td>{{ totals.total_leaders }}</td>
+                    <td>{{ totals.total_bhw }}</td>
+                    <td>{{ totals.total_tanod }}</td>
+                    <td>{{ totals.percentage }}%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <table class="table table-bordered table-sm">
+                <thead>
+                    <tr class="text-center bg-light">
+                        <th colspan="3">OVERALL TOTALS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="text-center">
+                        <td><strong>Total BL Listed:</strong> {{ totals.total_listed }}</td>
+                        <td><strong>Total BHW Listed:</strong> {{ totals.total_listed_bhw }}</td>
+                        <td><strong>Total TANOD Listed:</strong> {{ totals.total_listed_tanod }}</td>
+                    </tr>
+                    <tr class="text-center">
+                        <td><strong>Total BL Leaders:</strong> {{ totals.total_leaders }}</td>
+                        <td><strong>Total BHW Leaders:</strong> {{ totals.total_bhw }}</td>
+                        <td><strong>Total TANOD Leaders:</strong> {{ totals.total_tanod }}</td>
+                    </tr>
+                    <tr class="text-center">
+                        <td colspan="3">
+                            <strong>Total Registered Voters (TRV):</strong> {{ totals.trv }} | 
+                            <strong>Overall Percentage:</strong> {{ totals.percentage }}%
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .container-fluid {
+            width: 100%;
+            margin: 0;
+            padding: 15px;
+        }
+        
+        table {
+            width: 100% !important;
+            font-size: 12px;
+        }
+        
+        th, td {
+            padding: 5px !important;
+        }
+    }
+</style>
+{% endblock %} 

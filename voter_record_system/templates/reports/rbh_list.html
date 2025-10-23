@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                Rice Beneficiary Head List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="mb-3 no-print">
+        <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('reports.reports_dashboard') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+            </a>
+            <a href="{{ url_for('reports.print_rbh_summary') }}" class="btn btn-primary">
+                <i class="fas fa-print me-2"></i>Print Summary
+            </a>
+        </div>
+    </div>
+
+    <!-- Grand Total Cards -->
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-md-4 offset-md-2">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-primary text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total RBH</h6>
+                        <h3 class="card-title mb-0">{{ total_rbh }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 rounded-4 border-0 shadow bg-gradient-success text-white">
+                <div class="card-body py-3">
+                    <div class="d-flex flex-column align-items-center">
+                        <h6 class="card-subtitle mb-1" style="font-size: 0.9rem;">Total Beneficiaries</h6>
+                        <h3 class="card-title mb-0">{{ total_voters }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barangay Cards Grid -->
+    <div class="row g-4">
+        {% for data in barangay_data %}
+        <div class="col-md-3">
+            <div class="card h-100 rounded-4 border-0 shadow hover-card">
+                <a href="{{ url_for('reports.rbh_list_barangay', barangay=data.barangay) }}" class="text-decoration-none">
+                    <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
+                        <h5 class="card-title mb-3 text-center" style="font-family: 'Poppins', sans-serif; color: #333;">
+                            {{ data.barangay }}
+                        </h5>
+                        <div class="d-flex flex-column align-items-center gap-2">
+                            <span class="badge bg-primary rounded-pill">
+                                RBH: {{ data.total_rbh }}
+                            </span>
+                            <span class="badge bg-success rounded-pill">
+                                Beneficiaries: {{ data.total_voters }}
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Print-only table -->
+    <div class="print-only" style="display: none;">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th class="text-center">NO.</th>
+                    <th class="text-center">BARANGAY</th>
+                    <th class="text-center">NO. OF RBH</th>
+                    <th class="text-center">NO. OF BENEFICIARIES</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for data in barangay_data %}
+                <tr>
+                    <td class="text-center">{{ loop.index }}</td>
+                    <td>{{ data.barangay }}</td>
+                    <td class="text-center">{{ data.total_rbh }}</td>
+                    <td class="text-center">{{ data.total_voters }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="table-secondary fw-bold">
+                    <td colspan="2" class="text-end">TOTAL:</td>
+                    <td class="text-center">{{ total_rbh }}</td>
+                    <td class="text-center">{{ total_voters }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    /* Import Poppins font */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+    /* Container Styling */
+    .container-fluid {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+        padding: 2rem !important;
+    }
+
+    /* Modern Card Styling */
+    .card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+        border: none;
+        background: #ffffff;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        animation: fadeIn 0.5s ease-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Title Card Styling */
+    .card-title {
+        color: #ffffff;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* Gradient Background Cards */
+    .bg-gradient-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(45deg, #2ec4b6, #21897e);
+    }
+
+    /* Badge Styling */
+    .badge {
+        padding: 8px 16px;
+        border-radius: 30px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        letter-spacing: 0.3px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .badge.bg-primary { background-color: #4361ee !important; }
+    .badge.bg-success { background-color: #2ec4b6 !important; }
+
+    /* Button Styling */
+    .btn {
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: linear-gradient(45deg, #3a86ff, #4361ee);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(74, 97, 238, 0.3);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid #4361ee;
+        color: #4361ee;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4361ee;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Hover Card Effect */
+    .hover-card {
+        transition: all 0.3s ease;
+    }
+    
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    /* Animation Effects */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #4361ee;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #3a86ff;
+    }
+
+    /* Print Table Styling */
+    .print-only table {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .print-only table th {
+        background: linear-gradient(45deg, #4361ee, #3a86ff);
+        color: white !important;
+        font-weight: 600;
+        text-transform: uppercase;
+        padding: 15px !important;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .badge {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+
+        .btn {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+        
+        .col-md-3 {
+            padding: 0.5rem;
+        }
+    }
+
+    /* Keep existing print styles */
+    @media print {
+        @page {
+            size: portrait;
+            margin: 15mm;
+        }
+        
+        .no-print, .row.g-4, .card.mt-4 {
+            display: none !important;
+        }
+
+        .print-only {
+            display: block !important;
+        }
+        
+        /* Table styles for print */
+        .table {
+            width: 100% !important;
+            margin-top: 20px !important;
+            border-collapse: collapse !important;
+            font-family: 'Poppins', sans-serif !important;
+            font-size: 14px !important;
+            color: black !important;
+        }
+
+        .table th, .table td {
+            border: 1px solid black !important;
+            padding: 8px !important;
+            vertical-align: middle !important;
+            color: black !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+
+        .table th {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+        }
+
+        .table td:nth-child(2) {
+            font-weight: 500 !important;
+            text-align: left !important;
+            padding-left: 20px !important;
+        }
+
+        .table-secondary {
+            background-color: #f8f9fa !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .table-secondary td {
+            font-weight: 600 !important;
+        }
+
+        /* Title styles */
+        .container-fluid::before {
+            content: "RICE BENEFICIARY HEAD SUMMARY REPORT";
+            display: block !important;
+            text-align: center !important;
+            font-size: 20px !important;
+            font-weight: 600 !important;
+            margin-bottom: 20px !important;
+            text-transform: uppercase !important;
+            color: black !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+
+        /* Date and time */
+        .container-fluid::after {
+            content: "Printed on: " attr(data-print-date);
+            display: block !important;
+            text-align: right !important;
+            font-size: 14px !important;
+            margin-top: 20px !important;
+            color: black !important;
+            font-family: 'Poppins', sans-serif !important;
+        }
+    }
+</style>
+
+<script>
+    // Add current date and time for printing
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container-fluid');
+        const now = new Date();
+        const dateStr = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+        container.setAttribute('data-print-date', dateStr);
+    });
+</script>
+{% endblock %} 

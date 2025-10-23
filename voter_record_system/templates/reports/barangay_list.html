@@ -1,0 +1,918 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Title Card -->
+    <div class="card rounded-4 border-0 shadow mb-4">
+        <div class="card-body p-4">
+            <h4 class="card-title mb-0 text-center text-uppercase" style="font-family: 'Poppins', sans-serif; color: #333; font-weight: 600;">
+                {{ barangay }} - Voter List
+            </h4>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="card mb-3 no-print">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-4">
+                    <h5 class="mb-0">Print Preview</h5>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideRiceBeneficiary">
+                        <label class="form-check-label" for="hideRiceBeneficiary">
+                            Hide Rice Beneficiary in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideBirthdate">
+                        <label class="form-check-label" for="hideBirthdate">
+                            Hide Birthdate in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideCategories">
+                        <label class="form-check-label" for="hideCategories">
+                            Hide Category of Leaders in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideLevels">
+                        <label class="form-check-label" for="hideLevels">
+                            Hide Level in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideRemarks">
+                        <label class="form-check-label" for="hideRemarks">
+                            Hide Remarks in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideRbhName">
+                        <label class="form-check-label" for="hideRbhName">
+                            Hide RBH Name in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideBlName">
+                        <label class="form-check-label" for="hideBlName">
+                            Hide BL Name in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideBhwName">
+                        <label class="form-check-label" for="hideBhwName">
+                            Hide BHW Name in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideTanodName">
+                        <label class="form-check-label" for="hideTanodName">
+                            Hide Tanod Name in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hidePrecinctNo">
+                        <label class="form-check-label" for="hidePrecinctNo">
+                            Hide Precinct No. in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideBarangay">
+                        <label class="form-check-label" for="hideBarangay">
+                            Hide Barangay in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideSitio">
+                        <label class="form-check-label" for="hideSitio">
+                            Hide Sitio in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideVotersName">
+                        <label class="form-check-label" for="hideVotersName">
+                            Hide Voter's Name in Print
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="hideRbFamilyRelation">
+                        <label class="form-check-label" for="hideRbFamilyRelation">
+                            Hide RB Family Relation in Print
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-primary" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Print
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back Button -->
+    <div class="mb-3">
+        <a href="{{ url_for('reports.reports_dashboard') }}" class="btn btn-outline-primary no-print">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+        <a href="{{ url_for('reports.export_barangay_list', barangay=barangay) }}" class="btn btn-success no-print ms-2">
+            <i class="fas fa-file-excel me-2"></i>Export to Excel
+        </a>
+    </div>
+
+    <!-- Filter Dropdown -->
+    <div class="card mb-3 no-print">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Search records..." style="font-family: 'Poppins', sans-serif;">
+                    </div>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <select id="duplicateFilter" class="form-select me-2" style="font-family: 'Poppins', sans-serif;">
+                            <option value="all">Show All Records</option>
+                        <option value="cross_matching">Cross Matching</option>
+                        <option value="validated_consolidated">Validated/Consolidated (Duplication)</option>
+                        <option value="pre_category_barangay">Pre Category Barangay</option>
+                        <option value="pre_category_rice">Pre Category Rice</option>
+                    </select>
+                    <select id="remarksFilter" class="form-select" style="font-family: 'Poppins', sans-serif;">
+                        <option value="all">Has BL Family Relation</option>
+                        <option value="with_remarks">With BL Family Relation</option>
+                        <option value="without_remarks">Without BL Family Relation</option>
+                        <option value="auntie">AUNTIE</option>
+                        <option value="bilas">BILAS</option>
+                        <option value="grand_daughter">GRAND DAUGHTER</option>
+                        <option value="brother">BROTHER</option>
+                        <option value="brother_in_law">BROTHER IN LAW</option>
+                        <option value="cousin">COUSIN</option>
+                        <option value="daughter">DAUGHTER</option>
+                        <option value="daughter_in_law">DAUGHTER IN LAW</option>
+                        <option value="father">FATHER</option>
+                        <option value="grand_mother">GRAND MOTHER</option>
+                        <option value="grandson">GRANDSON</option>
+                        <option value="helper">HELPER</option>
+                        <option value="husband">HUSBAND</option>
+                        <option value="inlaw">INLAW</option>
+                        <option value="mother">MOTHER</option>
+                        <option value="mother_in_law">MOTHER IN LAW</option>
+                        <option value="nephew">NEPHEW</option>
+                        <option value="niece">NIECE</option>
+                        <option value="sister">SISTER</option>
+                        <option value="sister_in_law">SISTER IN LAW</option>
+                        <option value="son">SON</option>
+                        <option value="son_in_law">SON IN LAW</option>
+                        <option value="step_daughter">STEP DAUGHTER</option>
+                        <option value="step_son">STEP SON</option>
+                        <option value="uh">UH</option>
+                        <option value="uncle">UNCLE</option>
+                        <option value="wife">WIFE</option>
+                    </select>
+                    <select id="colorFilter" class="form-select" style="font-family: 'Poppins', sans-serif;">
+                        <option value="all">All Colors</option>
+                        <option value="with_color">With Color</option>
+                        <option value="without_color">Without Color</option>
+                        </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voter List Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="voterTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center bg-success text-white small-header" style="width: 5%" rowspan="3">NO.</th>
+                            <th class="text-center bg-success text-white small-header voters-name-column" style="width: 15%" rowspan="3">NAME</th>
+                            <th class="text-center bg-success text-white small-header birthdate-column" style="width: 10%" rowspan="3">BIRTHDATE</th>
+                            <th class="text-center bg-success text-white small-header precinct-no-column" style="width: 8%" rowspan="3">PRECINCT NO.</th>
+                            <th class="text-center bg-success text-white small-header barangay-column" style="width: 10%" rowspan="3">BARANGAY</th>
+                            <th class="text-center bg-success text-white small-header sitio-column" style="width: 8%" rowspan="3">SITIO</th>
+                            <th class="text-center bg-success text-white small-header rice-beneficiary-column" rowspan="3">RICE BENEFICIARY</th>
+                            <th class="text-center bg-success text-white small-header category-column" colspan="4">CATEGORY OF LEADERS</th>
+                            <th class="text-center bg-success text-white small-header level-column" colspan="3" rowspan="2">LEVEL</th>
+                            <th class="text-center bg-success text-white small-header remarks-column" style="width: 8%" rowspan="3">BL FAMILY RELATION</th>
+                            <th class="text-center bg-success text-white small-header rb-family-relation-column" style="width: 8%" rowspan="3">RB FAMILY RELATION</th>
+                            <th class="text-center bg-success text-white small-header rbh-name-column" style="width: 8%" rowspan="3">RBH NAME</th>
+                            <th class="text-center bg-success text-white small-header bl-name-column" style="width: 8%" rowspan="3">BL NAME</th>
+                            <th class="text-center bg-success text-white small-header bhw-name-column" style="width: 8%" rowspan="3">BHW NAME</th>
+                            <th class="text-center bg-success text-white small-header tanod-name-column" style="width: 8%" rowspan="3">TANOD NAME</th>
+                            
+                        </tr>
+                        <tr>
+                            <th class="text-center bg-success text-white small-header category-column">RICE BENEFICIARY HEAD</th>
+                            <th class="text-center bg-success text-white small-header category-column">BARANGAY LEADER</th>
+                            <th class="text-center bg-success text-white small-header category-column">BHW</th>
+                            <th class="text-center bg-success text-white small-header category-column">TANOD</th>
+                        </tr>
+                        <tr>
+                            <th class="text-center bg-success text-white small-header category-column">1</th>
+                            <th class="text-center bg-success text-white small-header category-column">2</th>
+                            <th class="text-center bg-success text-white small-header category-column">3</th>
+                            <th class="text-center bg-success text-white small-header category-column">4</th>
+                            <th class="text-center bg-success text-white small-header level-column">1</th>
+                            <th class="text-center bg-success text-white small-header level-column">2</th>
+                            <th class="text-center bg-success text-white small-header level-column">3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voter in voters %}
+                        <tr class="{{ 'styled-row' if voter.row_style }}" {% if voter.row_style %}style="{{ voter.row_style }}"{% endif %}>
+                            <td class="text-center">{{ voter.NO }}</td>
+                            <td class="voters-name-column">{{ voter.VOTERS_NAME }}</td>
+                            <td class="text-center birthdate-column">{{ voter.BIRTHDATE }}</td>
+                            <td class="text-center precinct-no-column">{{ voter.PRECINCT_NO }}</td>
+                            <td class="barangay-column">{{ voter.BARANGAY }}</td>
+                            <td class="sitio-column">{{ voter.SITIO }}</td>
+                            <td class="text-center rice-beneficiary-column">{{ '✓' if voter.RICE_BENEFICIARY_1 == '1' else '' }}</td>
+                            <td class="text-center category-column">{{ '✓' if voter.RICE_BENEFICIARY_HEAD_2 == '1' else '' }}</td>
+                            <td class="text-center category-column">{{ '✓' if voter.BARANGAY_LEADER_3 == '1' else '' }}</td>
+                            <td class="text-center category-column">{{ '✓' if voter.BHW_4 == '1' else '' }}</td>
+                            <td class="text-center category-column">{{ '✓' if voter.TANOD_5 == '1' else '' }}</td>
+                            <td class="text-center level-column">{{ '✓' if voter.LEVEL_1 == '1' else '' }}</td>
+                            <td class="text-center level-column">{{ '✓' if voter.LEVEL_2 == '1' else '' }}</td>
+                            <td class="text-center level-column">{{ '✓' if voter.LEVEL_3 == '1' else '' }}</td>
+                            <td class="remarks-column">{{ voter.REMARKS or '' }}</td>
+                            <td class="rb-family-relation-column">{{ voter.RB_FAMILY_RELATION or '' }}</td>
+                            <td class="rbh-name-column">{{ voter.RBH_NAME or '' }}</td>
+                            <td class="bl-name-column">
+                                <div class="d-flex align-items-center">
+                                    <span>{{ voter.BL_NAME or '' }}</span>
+                                    {% if voter.PHOTO %}
+                                    <div class="ms-2">
+                                        <img src="/{{ voter.PHOTO }}" 
+                                             alt="Voter Photo" 
+                                             class="voter-photo-thumbnail"
+                                             onclick="showPhotoPreview('/{{ voter.PHOTO }}', '{{ voter.VOTERS_NAME }}')"
+                                             style="cursor: pointer; width: 40px; height: 40px; object-fit: cover; border-radius: 4px;">
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="bhw-name-column">{{ voter.BHW_NAME or '' }}</td>
+                            <td class="tanod-name-column">{{ voter.TANOD_NAME or '' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add custom styles -->
+{% block styles %}
+<style>
+    .bg-success {
+        background-color: #0052cc !important;
+    }
+    .table th, .table td {
+        vertical-align: middle;
+        border: 1px solid #dee2e6;
+        padding: 12px;
+        font-size: 15px;
+    }
+    .table thead th {
+        border-bottom: 2px solid #dee2e6;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.3;
+        padding: 14px 10px;
+    }
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    .table tbody td {
+        color: #333;
+        line-height: 1.2;
+    }
+    .table {
+        border-collapse: collapse;
+        margin-bottom: 0;
+        background-color: #fff;
+    }
+    .small-header {
+        font-size: 13px !important;
+        padding: 12px 8px !important;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .text-center {
+        text-align: center !important;
+    }
+    tbody tr:nth-child(even) {
+        background-color: #f9f9f9;
+    }
+    tbody tr td {
+        padding: 14px 10px;
+    }
+    .table-responsive {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    /* Hide birthdate column by default */
+    .birthdate-column {
+        display: none !important;
+    }
+
+    /* Print-specific styles */
+    @media print {
+        @page {
+            size: landscape;
+            margin: 15mm;
+        }
+        
+        body {
+            padding: 0;
+            margin: 0;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
+
+        .card-body {
+            padding: 0 !important;
+        }
+
+        .table {
+            width: 100% !important;
+            margin: 0 !important;
+            border-collapse: collapse !important;
+            font-size: 11px !important;
+        }
+
+        .table th {
+            background-color: transparent !important;
+            color: black !important;
+            border: 1px solid #000 !important;
+            padding: 4px !important;
+            font-weight: bold !important;
+        }
+
+        .table thead tr:first-child th {
+            border: 1px solid #000 !important;
+            border-bottom: 2px solid #000 !important;
+        }
+
+        .table thead tr:last-child th {
+            border: 1px solid #000 !important;
+        }
+
+        .table td {
+            border: 1px solid #000 !important;
+            padding: 4px !important;
+        }
+
+        .container-fluid {
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        h4.card-title {
+            color: black !important;
+            margin-bottom: 10px !important;
+        }
+
+        .hidden-column {
+            display: none !important;
+        }
+
+        /* Remove all background colors and shadows */
+        * {
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        /* Ensure proper text contrast */
+        * {
+            color: black !important;
+        }
+
+        /* Ensure table fits */
+        .table-responsive {
+            overflow: visible !important;
+        }
+
+        /* Adjust column widths */
+        .table th, .table td {
+            white-space: normal !important;
+        }
+
+        .hide-rice-beneficiary .rice-beneficiary-column {
+            display: none !important;
+        }
+        
+        .hide-birthdate .birthdate-column {
+            display: none !important;
+        }
+        
+        .hide-categories .category-column {
+            display: none !important;
+        }
+        
+        .hide-levels .level-column {
+            display: none !important;
+        }
+        
+        .hide-remarks .remarks-column {
+            display: none !important;
+        }
+        
+        .hide-rbh-name .rbh-name-column {
+            display: none !important;
+        }
+        
+        .hide-bl-name .bl-name-column {
+            display: none !important;
+        }
+        
+        .hide-bhw-name .bhw-name-column {
+            display: none !important;
+        }
+        
+        .hide-tanod-name .tanod-name-column {
+            display: none !important;
+        }
+        
+        .hide-voters-name .voters-name-column {
+            display: none !important;
+        }
+        
+        .hide-precinct-no .precinct-no-column {
+            display: none !important;
+        }
+        
+        .hide-barangay .barangay-column {
+            display: none !important;
+        }
+        
+        .hide-sitio .sitio-column {
+            display: none !important;
+        }
+
+        .hide-rb-family-relation .rb-family-relation-column {
+            display: none !important;
+        }
+        
+        /* Ensure birthdate column stays hidden in print */
+        .birthdate-column {
+            display: none !important;
+        }
+    }
+
+    /* Column visibility styles */
+    .hidden-column {
+        display: none !important;
+    }
+
+    /* Ensure header cells are properly hidden */
+    thead tr th.hidden-column {
+        display: none !important;
+    }
+
+    /* Ensure data cells are properly hidden */
+    tbody tr td.hidden-column {
+        display: none !important;
+    }
+</style>
+{% endblock %}
+
+<!-- Add JavaScript for column toggling and printing -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const tbody = document.querySelector('#voterTable tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        
+        // Sort rows alphabetically by name (column index 1)
+        rows.sort((a, b) => {
+            const nameA = a.cells[1].textContent.trim().toLowerCase();
+            const nameB = b.cells[1].textContent.trim().toLowerCase();
+            return nameA.localeCompare(nameB);
+        });
+        
+        // Clear tbody and append sorted rows
+        tbody.innerHTML = '';
+        rows.forEach((row, index) => {
+            row.cells[0].textContent = index + 1;  // Update row numbers
+            tbody.appendChild(row);
+        });
+
+        // Add column toggle listeners
+        document.querySelectorAll('.column-toggle').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                toggleColumns(this.value.split(','), this.checked);
+            });
+        });
+
+        const hideRiceBeneficiaryCheckbox = document.getElementById('hideRiceBeneficiary');
+        const hideBirthdateCheckbox = document.getElementById('hideBirthdate');
+        const hideCategoriesCheckbox = document.getElementById('hideCategories');
+        const hideLevelsCheckbox = document.getElementById('hideLevels');
+        const hideRemarksCheckbox = document.getElementById('hideRemarks');
+        const hideRbhNameCheckbox = document.getElementById('hideRbhName');
+        const hideBlNameCheckbox = document.getElementById('hideBlName');
+        const hideBhwNameCheckbox = document.getElementById('hideBhwName');
+        const hideTanodNameCheckbox = document.getElementById('hideTanodName');
+        const hideVotersNameCheckbox = document.getElementById('hideVotersName');
+        const hidePrecinctNoCheckbox = document.getElementById('hidePrecinctNo');
+        const hideBarangayCheckbox = document.getElementById('hideBarangay');
+        const hideSitioCheckbox = document.getElementById('hideSitio');
+        const hideRbFamilyRelationCheckbox = document.getElementById('hideRbFamilyRelation');
+        const tableContainer = document.querySelector('.table-responsive');
+        
+        hideRiceBeneficiaryCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-rice-beneficiary');
+            } else {
+                tableContainer.classList.remove('hide-rice-beneficiary');
+            }
+        });
+        
+        hideBirthdateCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-birthdate');
+            } else {
+                tableContainer.classList.remove('hide-birthdate');
+            }
+        });
+        
+        hideCategoriesCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-categories');
+            } else {
+                tableContainer.classList.remove('hide-categories');
+            }
+        });
+        
+        hideLevelsCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-levels');
+            } else {
+                tableContainer.classList.remove('hide-levels');
+            }
+        });
+        
+        hideRemarksCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-remarks');
+            } else {
+                tableContainer.classList.remove('hide-remarks');
+            }
+        });
+        
+        hideRbhNameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-rbh-name');
+            } else {
+                tableContainer.classList.remove('hide-rbh-name');
+            }
+        });
+        
+        hideBlNameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-bl-name');
+            } else {
+                tableContainer.classList.remove('hide-bl-name');
+            }
+        });
+        
+        hideBhwNameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-bhw-name');
+            } else {
+                tableContainer.classList.remove('hide-bhw-name');
+            }
+        });
+        
+        hideTanodNameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-tanod-name');
+            } else {
+                tableContainer.classList.remove('hide-tanod-name');
+            }
+        });
+        
+        hideVotersNameCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-voters-name');
+            } else {
+                tableContainer.classList.remove('hide-voters-name');
+            }
+        });
+        
+        hidePrecinctNoCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-precinct-no');
+            } else {
+                tableContainer.classList.remove('hide-precinct-no');
+            }
+        });
+        
+        hideBarangayCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-barangay');
+            } else {
+                tableContainer.classList.remove('hide-barangay');
+            }
+        });
+        
+        hideSitioCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-sitio');
+            } else {
+                tableContainer.classList.remove('hide-sitio');
+            }
+        });
+        
+        hideRbFamilyRelationCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                tableContainer.classList.add('hide-rb-family-relation');
+            } else {
+                tableContainer.classList.remove('hide-rb-family-relation');
+            }
+        });
+
+        const searchInput = document.getElementById('searchInput');
+        const duplicateFilter = document.getElementById('duplicateFilter');
+        const remarksFilter = document.getElementById('remarksFilter');
+        const colorFilter = document.getElementById('colorFilter');
+        
+        // Add event listeners for filtering
+        searchInput.addEventListener('input', filterTable);
+        duplicateFilter.addEventListener('change', filterTable);
+        remarksFilter.addEventListener('change', filterTable);
+        colorFilter.addEventListener('change', filterTable);
+        
+        // Call filterTable initially to set up initial numbering
+        filterTable();
+    });
+
+    function toggleColumns(columnIndexes, show) {
+        columnIndexes = Array.isArray(columnIndexes) ? columnIndexes : [columnIndexes];
+        columnIndexes.forEach(index => {
+            // Special handling for LEVEL columns
+            if (index === '9') {
+                // Get all LEVEL-related cells
+                const levelCells = document.querySelectorAll(`
+                    thead tr th[colspan="3"],
+                    thead tr:nth-child(2) th:nth-child(11),
+                    thead tr:nth-child(2) th:nth-child(12),
+                    thead tr:nth-child(2) th:nth-child(13),
+                    thead tr:nth-child(3) th:nth-child(11),
+                    thead tr:nth-child(3) th:nth-child(12),
+                    thead tr:nth-child(3) th:nth-child(13),
+                    tbody td:nth-child(12),
+                    tbody td:nth-child(13),
+                    tbody td:nth-child(14)
+                `);
+                
+                levelCells.forEach(cell => {
+                    if (show) {
+                        cell.classList.remove('hidden-column');
+                    } else {
+                        cell.classList.add('hidden-column');
+                    }
+                });
+            } else {
+                // Handle other columns as before
+                let targetIndex = parseInt(index) + 1;
+                const cells = document.querySelectorAll(`
+                    thead tr th:nth-child(${targetIndex}),
+                    tbody td:nth-child(${targetIndex})
+                `);
+                
+                cells.forEach(cell => {
+                    if (cell) {
+                        if (show) {
+                            cell.classList.remove('hidden-column');
+                        } else {
+                            cell.classList.add('hidden-column');
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    function deselectAllColumns() {
+        // Get all checkboxes and uncheck them
+        const checkboxes = document.querySelectorAll('.column-toggle');
+        
+        // First uncheck all boxes
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+
+        // Hide all columns in the table
+        const allHeaderCells = document.querySelectorAll('thead th');
+        const allDataCells = document.querySelectorAll('tbody td');
+        
+        [...allHeaderCells, ...allDataCells].forEach(cell => {
+            cell.classList.add('hidden-column');
+        });
+    }
+
+    function selectAllColumns() {
+        // Get all checkboxes and check them
+        const checkboxes = document.querySelectorAll('.column-toggle');
+        
+        // First check all boxes
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = true;
+        });
+
+        // Show all columns in the table
+        const allHeaderCells = document.querySelectorAll('thead th');
+        const allDataCells = document.querySelectorAll('tbody td');
+        
+        [...allHeaderCells, ...allDataCells].forEach(cell => {
+            cell.classList.remove('hidden-column');
+        });
+    }
+
+    function printSelectedColumns() {
+        window.print();
+    }
+
+    function searchRecords() {
+        const searchValue = document.getElementById('searchInput').value.toLowerCase();
+        const tbody = document.querySelector('tbody');
+        const rows = tbody.querySelectorAll('tr');
+
+        rows.forEach(row => {
+            const text = Array.from(row.querySelectorAll('td'))
+                .map(cell => cell.textContent.toLowerCase())
+                .join(' ');
+            
+            if (text.includes(searchValue)) {
+                if (row.style.display !== 'none' || document.getElementById('filterSelect').value === 'all') {
+                    row.style.display = '';
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Update row numbers for visible rows
+        const visibleRows = Array.from(rows).filter(row => row.style.display !== 'none');
+        visibleRows.forEach((row, index) => {
+            const numberCell = row.querySelector('td:first-child');
+            numberCell.textContent = index + 1;
+        });
+    }
+
+    function filterRecords() {
+        const filterValue = document.getElementById('filterSelect').value;
+        const searchValue = document.getElementById('searchInput').value.toLowerCase();
+        const tbody = document.querySelector('tbody');
+        const rows = tbody.querySelectorAll('tr');
+
+        rows.forEach(row => {
+            let showByFilter = false;
+            switch(filterValue) {
+                case 'all':
+                    showByFilter = true;
+                    break;
+                case 'cross':
+                    const rbhNameCell = row.querySelector('td:nth-last-child(2)'); // RBH NAME
+                    const blNameCell = row.querySelector('td:nth-last-child(1)'); // BL NAME
+                    showByFilter = (rbhNameCell && rbhNameCell.textContent.trim() !== '') || 
+                                 (blNameCell && blNameCell.textContent.trim() !== '');
+                    break;
+                case 'validated':
+                    const rbhCell = row.querySelector('td:nth-last-child(2)'); // RBH NAME
+                    const blCell = row.querySelector('td:nth-last-child(1)'); // BL NAME
+                    showByFilter = rbhCell && blCell && 
+                                 rbhCell.textContent.trim() !== '' && 
+                                 blCell.textContent.trim() !== '';
+                    break;
+                case 'barangay':
+                    // Show only if there's an RBH NAME value
+                    const rbhCellB = row.querySelector('td:nth-last-child(2)'); // Second to last column is RBH NAME
+                    showByFilter = rbhCellB && rbhCellB.textContent.trim() !== '';
+                    break;
+                case 'rice':
+                    // Show only if there's a BL NAME value
+                    const blCellR = row.querySelector('td:nth-last-child(1)'); // Last column is BL NAME
+                    showByFilter = blCellR && blCellR.textContent.trim() !== '';
+                    break;
+            }
+
+            // Check search criteria only if filter passes
+            if (showByFilter) {
+                const text = Array.from(row.querySelectorAll('td'))
+                    .map(cell => cell.textContent.toLowerCase())
+                    .join(' ');
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Update row numbers
+        const visibleRows = Array.from(rows).filter(row => row.style.display !== 'none');
+        visibleRows.forEach((row, index) => {
+            const numberCell = row.querySelector('td:first-child');
+            numberCell.textContent = index + 1;
+        });
+    }
+
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterValue = duplicateFilter.value;
+        const remarksValue = remarksFilter.value;
+        const colorValue = colorFilter.value;
+        const rows = document.querySelectorAll('#voterTable tbody tr');
+        
+        rows.forEach(row => {
+            let show = true;
+            const cells = row.cells;
+            const voterName = cells[1].textContent.toLowerCase();
+            const rbhName = cells[16].textContent.trim();  // RBH NAME column
+            const blName = cells[17].textContent.trim();   // BL NAME column
+            const remarks = cells[14].textContent.trim().toLowerCase();  // REMARKS column
+
+            // Search filter
+            if (searchTerm) {
+                show = voterName.includes(searchTerm);
+            }
+            
+            // Category filters
+            if (show && filterValue !== 'all') {
+                switch (filterValue) {
+                    case 'cross_matching':
+                        show = rbhName !== '' || blName !== '';
+                        break;
+                    case 'validated_consolidated':
+                        show = rbhName !== '' && blName !== '';
+                        break;
+                    case 'pre_category_barangay':
+                        show = blName !== '';
+                        break;
+                    case 'pre_category_rice':
+                        show = rbhName !== '';
+                        break;
+                }
+            }
+            
+            // Remarks filter
+            if (show && remarksValue !== 'all') {
+                if (remarksValue === 'with_remarks') {
+                    show = remarks !== '';
+                } else if (remarksValue === 'without_remarks') {
+                    show = remarks === '';
+                } else {
+                    // For specific remarks (auntie, bilas, etc.)
+                    show = remarks === remarksValue.toLowerCase();
+                }
+            }
+
+            // Color filter
+            if (show && colorValue !== 'all') {
+                const computedStyle = window.getComputedStyle(row);
+                const hasColor = computedStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' && 
+                               computedStyle.backgroundColor !== 'transparent' &&
+                               computedStyle.backgroundColor !== 'rgb(255, 255, 255)' &&
+                               computedStyle.backgroundColor !== 'rgb(249, 249, 249)';
+                
+                switch (colorValue) {
+                    case 'with_color':
+                        show = hasColor;
+                        break;
+                    case 'without_color':
+                        show = !hasColor;
+                        break;
+                }
+            }
+            
+            row.style.display = show ? '' : 'none';
+        });
+
+        // Update the sequence numbers for visible rows
+        let visibleRowNumber = 1;
+        rows.forEach(row => {
+            if (row.style.display !== 'none') {
+                row.cells[0].textContent = visibleRowNumber++;
+            }
+        });
+    }
+</script>
+
+{% endblock %} 

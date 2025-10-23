@@ -1,0 +1,91 @@
+<div class="modal-body p-0">
+    <div class="px-3 py-2 border-bottom">
+        <h5 class="modal-title fw-normal mb-0">Leader: {{ leader }}</h5>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered mb-0">
+            <thead>
+                <tr>
+                    <th colspan="4" class="text-center bg-light-blue border">
+                        TOTAL VOTERS: {{ total_voters }}
+                    </th>
+                </tr>
+                <tr>
+                    <th class="text-center bg-light-blue border" style="width: 5%">NO.</th>
+                    <th class="text-center bg-light-blue border" style="width: 45%">VOTER'S NAME</th>
+                    <th class="text-center bg-light-blue border" style="width: 25%">PRECINCT NO.</th>
+                    <th class="text-center bg-light-blue border" style="width: 25%">SITIO</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for voter in voters %}
+                <tr>
+                    <td class="text-center border">{{ voter.NO }}</td>
+                    <td class="border">{{ voter.VOTERS_NAME }}</td>
+                    <td class="text-center border">{{ voter.PRECINCT_NO }}</td>
+                    <td class="border">{{ voter.SITIO }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print List</button>
+</div>
+
+<style>
+    .bg-light-blue {
+        background-color: rgb(232, 241, 255) !important;
+    }
+    
+    .modal-title {
+        font-size: 1rem;
+    }
+    
+    .table th {
+        font-weight: 500;
+    }
+    
+    .border {
+        border-color: #dee2e6 !important;
+    }
+    
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .modal-content * {
+            visibility: visible;
+        }
+        .modal {
+            position: absolute;
+            left: 0;
+            top: 0;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            visibility: visible;
+            background-color: white;
+        }
+        .modal-dialog {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+        }
+        .btn, .btn-close {
+            display: none !important;
+        }
+        .table {
+            width: 100% !important;
+        }
+        .bg-light-blue {
+            background-color: rgb(232, 241, 255) !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style> 

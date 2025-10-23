@@ -1,0 +1,43 @@
+{% extends "reports/print_base.html" %}
+
+{% block content %}
+<div class="container-fluid p-4">
+    <div class="text-center mb-4">
+        <h4 class="mb-1">DAILY CONSOLIDATED RBH REPORT</h4>
+        <h5 class="mb-1">As of {{ selected_date }}</h5>
+        <p class="small text-muted">Generated on: {{ current_date }}</p>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th class="text-center">BARANGAY</th>
+                    <th class="text-center">TRV</th>
+                    <th class="text-center">TOTAL LISTED</th>
+                    <th class="text-center">TOTAL RBH</th>
+                    <th class="text-center">PERCENTAGE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for barangay in barangay_data %}
+                <tr>
+                    <td>{{ barangay.name }}</td>
+                    <td class="text-center">{{ barangay.trv }}</td>
+                    <td class="text-center">{{ barangay.total_listed }}</td>
+                    <td class="text-center">{{ barangay.total_rbh }}</td>
+                    <td class="text-center">{{ barangay.percentage }}%</td>
+                </tr>
+                {% endfor %}
+                <tr class="table-active fw-bold">
+                    <td>TOTAL</td>
+                    <td class="text-center">{{ totals.trv }}</td>
+                    <td class="text-center">{{ totals.total_listed }}</td>
+                    <td class="text-center">{{ totals.total_rbh }}</td>
+                    <td class="text-center">{{ totals.percentage }}%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %} 

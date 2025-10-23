@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-1">
+    <div class="card shadow-sm">
+        <div class="card-body p-1">
+            <div class="d-flex justify-content-between align-items-center mb-0">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('reports.reports_dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                    <button class="btn btn-primary" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>Print
+                    </button>
+                    <a href="{{ url_for('reports.export_special_barangay_report', barangay=barangay) }}" class="btn btn-success">
+                        <i class="fas fa-file-excel me-2"></i>Export
+                    </a>
+                </div>
+            </div>
+
+            <div class="text-center mb-0">
+                <h4 class="card-title mb-0">{{ barangay }} - Voter List with Leaders</h4>
+            </div>
+
+            <div class="row mb-1">
+                <div class="col-md-3">
+                    <div class="card border-0 bg-light summary-stats" style="max-width: 350px;">
+                        <div class="card-body p-0">
+                            <table class="table table-sm summary-table mb-0" style="width: 280px;">
+                                <tbody>
+                                    <tr>
+                                        <td class="fw-bold py-0" style="width: 180px; font-size: 1rem;">TRV:</td>
+                                        <td class="text-end py-0" style="width: 100px; font-size: 1rem;">{{ stats.TRV }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold py-0" style="font-size: 1rem;">Total BL:</td>
+                                        <td class="text-end py-0" style="font-size: 1rem;">{{ stats.BL_COUNT }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold py-0" style="font-size: 1rem;">Total BHW:</td>
+                                        <td class="text-end py-0" style="font-size: 1rem;">{{ stats.BHW_COUNT }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold py-0" style="font-size: 1rem;">Total TANOD:</td>
+                                        <td class="text-end py-0" style="font-size: 1rem;">{{ stats.TANOD_COUNT }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold py-0" style="font-size: 1rem;">Total Listed:</td>
+                                        <td class="text-end py-0" style="font-size: 1rem;">{{ total_voters }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive mt-0">
+                <table class="table table-bordered table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 4%;">NO.</th>
+                            <th style="width: 25%;">VOTERS NAME</th>
+                            <th style="width: 25%;">NAME OF THE LEADER</th>
+                            <th style="width: 10%;">CATEGORY</th>
+                            <th style="width: 10%;">REMARKS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voter in voters %}
+                        <tr>
+                            <td class="text-center">{{ voter.NO }}</td>
+                            <td>{{ voter.VOTERS_NAME }}</td>
+                            <td>{{ voter.LEADER_NAME }}</td>
+                            <td class="text-center">{{ voter.LEADER_CATEGORY|replace('_NAME', '') }}</td>
+                            <td class="text-center">{{ voter.REMARKS }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="table-secondary">
+                            <td colspan="4" class="text-end fw-bold">TOTAL VOTERS:</td>
+                            <td class="text-center fw-bold">{{ total_voters }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block styles %}
+<style>
+    /* Enhanced Summary Stats Styling */
+    .summary-stats {
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        padding: 1rem;
+    }
+
+    .summary-stats .card-body {
+        padding: 1.5rem !important;
+    }
+
+    .summary-table {
+        margin: 0 auto;
+        border: 1px solid #000 !important;
+    }
+
+    .summary-table td {
+        border: 1px solid #000 !important;
+    }
+
+    .table-bordered {
+        border: 1px solid #000 !important;
+    }
+
+    .table-bordered th,
+    .table-bordered td {
+        border: 1px solid #000 !important;
+    }
+
+    @media print {
+        .btn {
+            display: none !important;
+        }
+        .card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+        .table {
+            border: 1px solid #000 !important;
+            font-size: 9pt !important;
+            width: 100% !important;
+            margin: 0 !important;
+            table-layout: fixed !important;
+        }
+        .table th,
+        .table td {
+            border: 1px solid #000 !important;
+            padding: 4px 6px !important;
+            white-space: normal !important;
+            word-wrap: break-word !important;
+        }
+        .table th:nth-child(1),
+        .table td:nth-child(1) {
+            width: 5% !important;
+        }
+        .table th:nth-child(2),
+        .table td:nth-child(2) {
+            width: 30% !important;
+        }
+        .table th:nth-child(3),
+        .table td:nth-child(3) {
+            width: 30% !important;
+        }
+        .table th:nth-child(4),
+        .table td:nth-child(4) {
+            width: 10% !important;
+        }
+        .table th:nth-child(5),
+        .table td:nth-child(5) {
+            width: 10% !important;
+        }
+        .bg-light {
+            background-color: transparent !important;
+        }
+        /* Preserve the larger size in print */
+        .summary-stats {
+            transform: scale(0.9);
+            transform-origin: top left;
+            margin-bottom: 5px !important;
+            max-width: 320px !important;
+        }
+        .summary-stats .card-body {
+            padding: 0.3rem !important;
+        }
+        .summary-stats h5 {
+            font-size: 1.4rem !important;
+            margin-bottom: 1rem !important;
+        }
+        .summary-stats .table {
+            font-size: 0.9rem !important;
+            margin-bottom: 0 !important;
+            width: 260px !important;
+        }
+        .summary-stats .table td {
+            padding: 2px 4px !important;
+        }
+        .summary-stats .table td:first-child {
+            width: 160px !important;
+        }
+        .summary-stats .table td:last-child {
+            width: 100px !important;
+        }
+        /* Adjust main content spacing */
+        .container-fluid {
+            padding: 0.5cm !important;
+            width: 100% !important;
+            max-width: none !important;
+        }
+        .card-body {
+            padding: 0 !important;
+        }
+        .mb-4 {
+            margin-bottom: 1rem !important;
+        }
+        
+        @page {
+            margin: 0.5cm !important;
+            size: portrait !important;
+        }
+        
+        .table-responsive {
+            overflow: visible !important;
+        }
+    }
+</style>
+{% endblock %}
+{% endblock %} 
